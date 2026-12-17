@@ -1,0 +1,27 @@
+{
+  "name": "mía TV — Apple OS Remote",
+  "short_name": "mía TV",
+  "description": "Control remoto móvil estilo Apple OS Liquid Glass para Samsung Smart TV QLED (mía TV · QN75Q60D)",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#05060b",
+  "theme_color": "#000000",
+  "lang": "es",
+  "categories": ["utilities", "entertainment"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

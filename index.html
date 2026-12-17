@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="mía TV" />
+  <meta name="description" content="Control remoto móvil estilo Apple OS para Samsung QLED mía TV (QN75Q60D)." />
+  <title>mía TV — Apple OS Remote</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon-192.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- LIVING AMBIENT SPATIAL AURORA FIGURES (60fps GPU) -->
+    <div class="spatial-backdrop" aria-hidden="true">
+      <div class="aurora-orb orb-1"></div>
+      <div class="aurora-orb orb-2"></div>
+      <div class="aurora-orb orb-3"></div>
+      <svg class="spatial-rings" viewBox="0 0 420 420" fill="none">
+        <circle cx="210" cy="210" r="145" stroke="url(#ringGrad)" stroke-width="0.7" stroke-dasharray="4 10" />
+        <circle cx="210" cy="210" r="192" stroke="url(#ringGrad)" stroke-width="0.5" opacity="0.45" />
+        <defs>
+          <linearGradient id="ringGrad" x1="0" y1="0" x2="420" y2="420" gradientUnits="userSpaceOnUse">
+            <stop stop-color="#64D2FF" stop-opacity="0.4"/>
+            <stop offset="0.5" stop-color="#5E5CE6" stop-opacity="0.15"/>
+            <stop offset="1" stop-color="#0A84FF" stop-opacity="0.45"/>
+          </linearGradient>
+        </defs>
+      </svg>
+    </div>
+
+    <!-- APPLE DYNAMIC ISLAND + TOP BAR -->
+    <header class="ios-header">
+      <button class="glass-circle-btn" id="quickConnectBtn" type="button" aria-label="Conectar a mía TV" title="Conectar">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1" fill="currentColor" stroke="none"/></svg>
+      </button>
+
+      <!-- DYNAMIC ISLAND -->
+      <button class="dynamic-island" id="openConnectSheetBtn" type="button" aria-label="Estado de mía TV y conexión">
+        <span class="island-orb">
+          <span class="status-dot" id="statusDot"></span>
+        </span>
+        <span class="island-content">
+          <span class="island-title" id="headerTvName">mía TV</span>
+          <span class="island-sub" id="headerTvMeta">QN75Q60D · 192.168.1.13</span>
+        </span>
+        <span class="island-wave" id="islandWave" aria-hidden="true">
+          <i></i><i></i><i></i><i></i>
+        </span>
+        <span class="island-sleep hidden" id="sleepPill">
+          <span id="sleepPillText">15:00</span>
+        </span>
+      </button>
+
+      <button class="ios-power-btn" data-key="KEY_POWER" data-label="Encender / Apagar" type="button" aria-label="Encender o apagar televisor">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="11"/></svg>
+      </button>
+    </header>
+
+    <!-- CONTEXTUAL GLASS BANNER -->
+    <div class="glass-banner hidden" id="contextBanner" role="status">
+      <div class="glass-banner-body">
+        <span class="glass-banner-icon" id="bannerIcon">✦</span>
+        <span class="glass-banner-text" id="bannerText"></span>
+      </div>
+      <button class="glass-banner-cta" id="bannerActionBtn" type="button">Abrir</button>
+    </div>
+
+    <!-- MAIN SCROLLABLE CONTENT -->
+    <main class="views-container" id="viewsContainer">
+
+      <!-- ═══ TAB 1: APPLE TV REMOTE CONTROL ═══ -->
+      <section class="view active" id="view-remote" data-view="remote" aria-label="Control remoto principal">
+        <!-- Quick Glass Actions -->
+        <div class="ios-quick-row">
+          <button class="glass-pill-btn" data-key="KEY_SOURCE" data-label="Fuentes HDMI" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="15" rx="3"/><path d="M10 11.5h9"/><path d="m14 8 4 3.5-4 3.5"/></svg>
+            <span>Fuente</span>
+          </button>
+          <button class="glass-pill-btn tint-blue" data-key="KEY_HOME" data-label="Smart Hub" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8"/></svg>
+            <span>Smart Hub</span>
+          </button>
+          <button class="glass-pill-btn" data-key="KEY_AMBIENT" data-label="Modo Ambiente" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M2 12h2.5M19.5 12H22M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/></svg>
+            <span>Ambiente</span>
+          </button>
+          <button class="glass-pill-btn" data-key="KEY_MENU" data-label="Ajustes TV" type="button">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><circle cx="9" cy="7" r="2" fill="currentColor"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="15" cy="17" r="2" fill="currentColor"/></svg>
+            <span>Ajustes</span>
+          </button>
+        </div>
+
+        <!-- iOS Segmented Control with Sliding Frosted Pill -->
+        <div class="ios-segmented" id="padSegmented" role="tablist" aria-label="Modo de navegación">
+          <div class="segmented-glider" id="segmentedGlider" aria-hidden="true"></div>
+          <button class="seg-btn active" data-pad-mode="dpad" data-index="0" type="button">Clickwheel</button>
+          <button class="seg-btn" data-pad-mode="gesture" data-index="1" type="button">Touchpad</button>
+          <button class="seg-btn" data-pad-mode="mouse" data-index="2" type="button">Puntero</button>
+        </div>
+
+        <!-- HERO APPLE TV NAVIGATION STAGE -->
+        <div class="hero-nav-stage" id="navStage">
+          <!-- Satellite Glass Circles -->
+          <button class="sat-glass sat-tl" data-key="KEY_RETURN" data-label="Atrás" type="button" aria-label="Atrás">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            <span>Atrás</span>
+          </button>
+          <button class="sat-glass sat-tr" data-key="KEY_GUIDE" data-label="Guía TV" type="button" aria-label="Guía">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><line x1="8" y1="4" x2="8" y2="20"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+            <span>Guía</span>
+          </button>
+          <button class="sat-glass sat-bl" data-key="KEY_INFO" data-label="Información" type="button" aria-label="Información">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="16" x2="12" y2="12"/><circle cx="12" cy="8.5" r="0.8" fill="currentColor" stroke="none"/></svg>
+            <span>Info</span>
+          </button>
+          <button class="sat-glass sat-br" data-key="KEY_EXIT" data-label="Salir" type="button" aria-label="Salir">
+            <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            <span>Salir</span>
+          </button>
+
+          <!-- MODE 1: SIRI REMOTE CLICKWHEEL -->
+          <div class="clickwheel-wrap" id="padDpad">
+            <div class="clickwheel" id="clickwheel">
+              <div class="wheel-glow" id="wheelGlow" aria-hidden="true"></div>
+              <svg class="wheel-ticks" viewBox="0 0 220 220" aria-hidden="true">
+                <circle cx="110" cy="110" r="102" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1" stroke-dasharray="2 14.02"/>
+              </svg>
+              <button class="wheel-dir wheel-up" data-key="KEY_UP" data-repeat="true" data-label="Arriba" type="button" aria-label="Arriba">
+                <span class="wheel-dot"></span>
+              </button>
+              <button class="wheel-dir wheel-down" data-key="KEY_DOWN" data-repeat="true" data-label="Abajo" type="button" aria-label="Abajo">
+                <span class="wheel-dot"></span>
+              </button>
+              <button class="wheel-dir wheel-left" data-key="KEY_LEFT" data-repeat="true" data-label="Izquierda" type="button" aria-label="Izquierda">
+                <span class="wheel-dot"></span>
+              </button>
+              <button class="wheel-dir wheel-right" data-key="KEY_RIGHT" data-repeat="true" data-label="Derecha" type="button" aria-label="Derecha">
+                <span class="wheel-dot"></span>
+              </button>
+              <button class="wheel-center" data-key="KEY_ENTER" data-label="Seleccionar (OK)" type="button" aria-label="OK">
+                <span>OK</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- MODE 2: LIQUID GLASS GESTURE TRACKPAD (WITH FLUID LUMINOUS CANVAS TRAIL) -->
+          <div class="trackpad-wrap hidden" id="padGesture">
+            <div class="glass-trackpad" id="gestureSurface" aria-label="Panel táctil por gestos">
+              <canvas class="trail-canvas" id="gestureCanvas"></canvas>
+              <div class="trackpad-overlay">
+                <div class="trackpad-pulse-figure" aria-hidden="true">
+                  <span></span><span></span>
+                </div>
+                <div class="trackpad-caption" id="gestureFeedback">Desliza con fluidez · Toque = OK · Doble toque = Atrás</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- MODE 3: AIR POINTER TRACKPAD -->
+          <div class="trackpad-wrap hidden" id="padMouse">
+            <div class="glass-trackpad compact" id="mouseSurface" aria-label="Puntero para navegador del TV">
+              <canvas class="trail-canvas" id="mouseCanvas"></canvas>
+              <div class="trackpad-overlay">
+                <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 4 7.07 17 2.51-7.39L21 11.07z"/></svg>
+                <div class="trackpad-caption">Arrastra el cursor en el TV · Toque = Clic</div>
+              </div>
+            </div>
+            <div class="pointer-actions">
+              <button class="glass-soft-btn" id="mouseLeftBtn" type="button">Clic Izquierdo</button>
+              <button class="glass-soft-btn" id="mouseRightBtn" type="button">Clic Derecho</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- CONTROL CENTER ROCKERS + ACTION SPHERES -->
+        <div class="cc-grid" id="rockerGrid">
+          <!-- Volume Gloss Capsule -->
+          <div class="cc-capsule" id="volRocker">
+            <div class="cc-level-bar" id="volLevelBar" style="height: 55%"></div>
+            <button class="cc-btn" data-key="KEY_VOLUP" data-repeat="true" data-label="Subir volumen" data-level="vol-up" type="button" aria-label="Subir volumen">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <div class="cc-icon-label">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+              <span>VOL</span>
+            </div>
+            <button class="cc-btn" data-key="KEY_VOLDOWN" data-repeat="true" data-label="Bajar volumen" data-level="vol-down" type="button" aria-label="Bajar volumen">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+
+          <!-- Center 2x2 Frosted Tiles -->
+          <div class="cc-center-grid">
+            <button class="cc-tile" data-key="KEY_MUTE" data-label="Silenciar" type="button">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+              <span>Silencio</span>
+            </button>
+            <button class="cc-tile tint-accent" data-key="KEY_PLAY_PAUSE" data-label="Reproducir / Pausar" type="button">
+              <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 13 12 5 20 5 4"/><line x1="16" y1="5" x2="16" y2="19"/><line x1="20" y1="5" x2="20" y2="19"/></svg>
+              <span>Play/Pausa</span>
+            </button>
+            <button class="cc-tile tint-siri" data-key="KEY_VOICE" data-label="Asistente de voz" type="button">
+              <span class="siri-orb" aria-hidden="true"></span>
+              <span>Voz</span>
+            </button>
+            <button class="cc-tile" data-key="KEY_CH_LIST" data-label="Lista de canales" type="button">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1" fill="currentColor"/><circle cx="4" cy="12" r="1" fill="currentColor"/><circle cx="4" cy="18" r="1" fill="currentColor"/></svg>
+              <span>Canales</span>
+            </button>
+          </div>
+
+          <!-- Channel Gloss Capsule -->
+          <div class="cc-capsule" id="chRocker">
+            <button class="cc-btn" data-key="KEY_CHUP" data-repeat="true" data-label="Canal siguiente" type="button" aria-label="Canal siguiente">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+            </button>
+            <div class="cc-icon-label"><span>CH</span></div>
+            <button class="cc-btn" data-key="KEY_CHDOWN" data-repeat="true" data-label="Canal anterior" type="button" aria-label="Canal anterior">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- MEDIA TRANSPORT + COLOR DOTS -->
+        <div class="glass-media-dock">
+          <button class="dock-key" data-key="KEY_REWIND" data-label="Retroceder" type="button" aria-label="Retroceder">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="11 19 2 12 11 5 11 19"/><polygon points="22 19 13 12 22 5 22 19"/></svg>
+          </button>
+          <button class="dock-key" data-key="KEY_PLAY" data-label="Reproducir" type="button" aria-label="Reproducir">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          </button>
+          <button class="dock-key" data-key="KEY_PAUSE" data-label="Pausar" type="button" aria-label="Pausar">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1.5"/><rect x="14" y="4" width="4" height="16" rx="1.5"/></svg>
+          </button>
+          <button class="dock-key" data-key="KEY_STOP" data-label="Detener" type="button" aria-label="Detener">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="3"/></svg>
+          </button>
+          <button class="dock-key" data-key="KEY_FF" data-label="Adelantar" type="button" aria-label="Adelantar">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><polygon points="13 19 22 12 13 5 13 19"/><polygon points="2 19 11 12 2 5 2 19"/></svg>
+          </button>
+        </div>
+
+        <div class="ios-color-strip">
+          <button class="color-gem red" data-key="KEY_RED" data-label="Rojo (A)" type="button">A</button>
+          <button class="color-gem green" data-key="KEY_GREEN" data-label="Verde (B)" type="button">B</button>
+          <button class="color-gem yellow" data-key="KEY_YELLOW" data-label="Amarillo (C)" type="button">C</button>
+          <button class="color-gem blue" data-key="KEY_BLUE" data-label="Azul (D)" type="button">D</button>
+        </div>
+      </section>
+
+      <!-- ═══ TAB 2: SMART HUB APPS (IOS APP LIBRARY STYLE) ═══ -->
+      <section class="view" id="view-apps" data-view="apps" aria-label="Aplicaciones">
+        <div class="ios-page-title">
+          <div>
+            <h1>Apps</h1>
+            <p>Instaladas en mía TV y accesos directos</p>
+          </div>
+          <button class="ios-pill-cta" id="syncAppsBtn" type="button">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            Sincronizar
+          </button>
+        </div>
+
+        <div class="ios-search-field">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7.5"/><line x1="20" y1="20" x2="16.4" y2="16.4"/></svg>
+          <input type="search" id="appSearchInput" placeholder="Buscar app en mía TV" autocomplete="off" />
+        </div>
+
+        <div class="ios-apps-grid" id="appsGrid"></div>
+
+        <div class="ios-group">
+          <div class="ios-group-header">NAVEGADOR Y LANZADOR AVANZADO</div>
+          <div class="ios-card">
+            <div class="ios-card-title">Abrir sitio web en mía TV</div>
+            <form class="ios-inline-form" id="openUrlForm">
+              <input type="url" id="tvUrlInput" placeholder="https://youtube.com" inputmode="url" />
+              <button class="ios-blue-btn" type="submit">Abrir</button>
+            </form>
+          </div>
+          <div class="ios-card">
+            <div class="ios-card-title">Lanzar por App ID de Tizen</div>
+            <form class="ios-inline-form" id="customAppForm">
+              <input type="text" id="customAppIdInput" placeholder="Ej: 111299001912" autocomplete="off" />
+              <button class="glass-soft-btn sm" type="submit">Lanzar</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ═══ TAB 3: TECLADO Y NUMPAD ═══ -->
+      <section class="view" id="view-keyboard" data-view="keyboard" aria-label="Teclado">
+        <div class="ios-page-title">
+          <div>
+            <h1>Teclado</h1>
+            <p>Escritura directa IME Sync y números</p>
+          </div>
+        </div>
+
+        <div class="ios-card">
+          <form id="textInputForm" class="ios-stack">
+            <textarea id="tvTextInput" rows="2" placeholder="Escribe para buscar en YouTube, Netflix o el TV..." autocomplete="off"></textarea>
+            <div class="ios-btn-pair">
+              <button class="glass-soft-btn" id="sendTextOnlyBtn" type="button">Enviar texto</button>
+              <button class="ios-blue-btn" type="submit">Enviar y Buscar</button>
+            </div>
+          </form>
+          <div class="ios-mini-strip">
+            <button class="mini-pill" id="clearInputBtn" type="button">Limpiar</button>
+            <button class="mini-pill" data-key="KEY_ENTER" data-label="OK" type="button">Enter TV</button>
+            <button class="mini-pill" data-key="KEY_RETURN" data-label="Atrás" type="button">Atrás TV</button>
+          </div>
+          <div class="history-wrap" id="textHistoryWrap"></div>
+        </div>
+
+        <div class="ios-group-header">TECLADO NUMÉRICO</div>
+        <div class="ios-numpad">
+          <button class="ios-num-key" data-key="KEY_1" data-label="1" type="button"><strong>1</strong><span>&nbsp;</span></button>
+          <button class="ios-num-key" data-key="KEY_2" data-label="2" type="button"><strong>2</strong><span>ABC</span></button>
+          <button class="ios-num-key" data-key="KEY_3" data-label="3" type="button"><strong>3</strong><span>DEF</span></button>
+          <button class="ios-num-key" data-key="KEY_4" data-label="4" type="button"><strong>4</strong><span>GHI</span></button>
+          <button class="ios-num-key" data-key="KEY_5" data-label="5" type="button"><strong>5</strong><span>JKL</span></button>
+          <button class="ios-num-key" data-key="KEY_6" data-label="6" type="button"><strong>6</strong><span>MNO</span></button>
+          <button class="ios-num-key" data-key="KEY_7" data-label="7" type="button"><strong>7</strong><span>PQRS</span></button>
+          <button class="ios-num-key" data-key="KEY_8" data-label="8" type="button"><strong>8</strong><span>TUV</span></button>
+          <button class="ios-num-key" data-key="KEY_9" data-label="9" type="button"><strong>9</strong><span>WXYZ</span></button>
+          <button class="ios-num-key alt" data-key="KEY_MINUS" data-label="Guión (-)" type="button"><strong>—</strong></button>
+          <button class="ios-num-key" data-key="KEY_0" data-label="0" type="button"><strong>0</strong><span>+</span></button>
+          <button class="ios-num-key alt" data-key="KEY_PRECH" data-label="Canal anterior" type="button"><strong>PRE</strong></button>
+        </div>
+
+        <div class="ios-quick-row">
+          <button class="glass-pill-btn" data-key="KEY_CAPTION" data-label="Subtítulos" type="button"><span>Subtítulos</span></button>
+          <button class="glass-pill-btn" data-key="KEY_AD" data-label="Audio / AD" type="button"><span>Audio AD</span></button>
+          <button class="glass-pill-btn" data-key="KEY_TV" data-label="TV en vivo" type="button"><span>TV Vivo</span></button>
+          <button class="glass-pill-btn" data-key="KEY_CH_LIST" data-label="Lista canales" type="button"><span>Lista CH</span></button>
+        </div>
+      </section>
+
+      <!-- ═══ TAB 4: PRO, HDMI, TEMPORIZADOR Y ATAJOS (APPLE SHORTCUTS STYLE) ═══ -->
+      <section class="view" id="view-pro" data-view="pro" aria-label="Pro y atajos">
+        <div class="ios-page-title">
+          <div>
+            <h1>Atajos &amp; Pro</h1>
+            <p>Entradas HDMI, temporizador y escenas</p>
+          </div>
+          <button class="ios-pill-cta" id="openMacroModalBtn" type="button">+ Crear</button>
+        </div>
+
+        <div class="ios-group-header">ENTRADAS DIRECTAS</div>
+        <div class="ios-tile-grid-3">
+          <button class="glass-action-tile" data-key="KEY_HDMI1" data-label="HDMI 1" type="button">HDMI 1</button>
+          <button class="glass-action-tile" data-key="KEY_HDMI2" data-label="HDMI 2" type="button">HDMI 2</button>
+          <button class="glass-action-tile" data-key="KEY_HDMI3" data-label="HDMI 3" type="button">HDMI 3</button>
+          <button class="glass-action-tile" data-key="KEY_HDMI4" data-label="HDMI 4" type="button">HDMI 4</button>
+          <button class="glass-action-tile" data-key="KEY_DTV" data-label="TV Digital" type="button">TV Digital</button>
+          <button class="glass-action-tile tint-blue" data-key="KEY_SOURCE" data-label="Todas las fuentes" type="button">Fuentes</button>
+        </div>
+
+        <div class="ios-card">
+          <div class="ios-card-row">
+            <div>
+              <div class="ios-card-title">Temporizador de Apagado</div>
+              <p class="ios-card-sub" id="sleepTimerStatus">Apaga mía TV automáticamente al finalizar.</p>
+            </div>
+            <button class="ios-red-pill hidden" id="cancelSleepBtn" type="button">Cancelar</button>
+          </div>
+          <div class="timer-pills" id="sleepTimerChips">
+            <button class="timer-pill" data-minutes="15" type="button">15m</button>
+            <button class="timer-pill" data-minutes="30" type="button">30m</button>
+            <button class="timer-pill" data-minutes="45" type="button">45m</button>
+            <button class="timer-pill" data-minutes="60" type="button">60m</button>
+            <button class="timer-pill" data-minutes="90" type="button">90m</button>
+          </div>
+        </div>
+
+        <div class="ios-group-header">CONTROLES QLED Q60D</div>
+        <div class="ios-tile-grid-2">
+          <button class="glass-action-tile" data-key="KEY_PMODE" data-label="Modo Imagen" type="button">Modo Imagen</button>
+          <button class="glass-action-tile" data-key="KEY_SMODE" data-label="Modo Sonido" type="button">Modo Sonido</button>
+          <button class="glass-action-tile" data-key="KEY_PICTURE_SIZE" data-label="Tamaño Pantalla" type="button">Tamaño Pantalla</button>
+          <button class="glass-action-tile" data-key="KEY_AMBIENT" data-label="Modo Ambiente" type="button">Modo Ambiente</button>
+          <button class="glass-action-tile" data-key="KEY_MULTI_VIEW" data-label="Multi View" type="button">Multi View</button>
+          <button class="glass-action-tile" data-key="KEY_TOOLS" data-label="Herramientas" type="button">Herramientas</button>
+        </div>
+
+        <div class="ios-group-header">ATAJOS DE 1 TOQUE</div>
+        <div class="shortcuts-list" id="macrosList"></div>
+      </section>
+
+      <!-- ═══ TAB 5: AJUSTES & RED (APPLE SETTINGS INSET STYLE) ═══ -->
+      <section class="view" id="view-settings" data-view="settings" aria-label="Ajustes y red">
+        <div class="ios-page-title">
+          <div>
+            <h1>Ajustes</h1>
+            <p>Certificado vinculado, SmartThings y perfil</p>
+          </div>
+        </div>
+
+        <!-- Apple Device Identity Hero Card -->
+        <div class="ios-device-hero">
+          <div class="device-hero-badge">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="14" rx="3"/><path d="M8 21h8"/></svg>
+          </div>
+          <div class="device-hero-info">
+            <div class="device-hero-name" id="specName">mía TV</div>
+            <div class="device-hero-model" id="specModel">Samsung 75" QLED Q60D · QN75Q60DAKXZL</div>
+            <div class="device-hero-tags">
+              <span id="specIp">192.168.1.13</span>
+              <span>4K UHD</span>
+              <span>Tizen 2024</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transport Mode Selector: Local WSS vs SmartThings Zero-Cert -->
+        <div class="ios-group-header">MODO DE CONEXIÓN</div>
+        <div class="ios-card">
+          <div class="transport-pills" id="transportPills">
+            <button class="transport-pill active" data-transport="local" type="button">
+              <strong>Wi-Fi Local (:8002)</strong>
+              <span>Ultra rápido · 15ms</span>
+            </button>
+            <button class="transport-pill" data-transport="smartthings" type="button">
+              <strong>SmartThings Cloud</strong>
+              <span>0 certificados · Cualquier red</span>
+            </button>
+          </div>
+
+          <!-- Local Certificate Bundle Panel -->
+          <div class="transport-panel" id="panelLocalCert">
+            <div class="cert-verified-box">
+              <div class="cert-verified-head">
+                <span class="cert-shield">✓</span>
+                <div>
+                  <strong>Certificado de mía TV empaquetado</strong>
+                  <span>Samsung SmartViewSDK Cert. G2 (2022–2072)</span>
+                </div>
+              </div>
+              <code class="cert-fp">SHA-256: 8F:D9:78:33:AE:AF:03:25…D8:76:31:FA:48</code>
+              <p class="ios-card-sub">Por seguridad de Safari/Chrome en HTTPS, cada móvil nuevo debe confirmar el certificado local una sola vez (o usar <strong>SmartThings Cloud</strong> para cero avisos en cualquier celular).</p>
+            </div>
+            <div class="ios-btn-pair">
+              <a class="glass-soft-btn" id="trustCertLink" href="https://192.168.1.13:8002/api/v2/" target="_blank" rel="noopener noreferrer">1. Aceptar en navegador</a>
+              <button class="ios-blue-btn" id="settingsConnectBtn" type="button">2. Conectar TV</button>
+            </div>
+            <div class="ios-btn-pair">
+              <a class="mini-pill center" href="./certs/mia-tv-apple.mobileconfig" download>Perfil Apple (.mobileconfig)</a>
+              <a class="mini-pill center" href="./certs/samsung-smartview-root-ca-g2.cer" download>Certificado CA (.cer)</a>
+            </div>
+          </div>
+
+          <!-- SmartThings Zero-Cert Panel -->
+          <div class="transport-panel hidden" id="panelSmartThings">
+            <p class="ios-card-sub">Usa la API HTTPS oficial de Samsung SmartThings: <strong>nadie tiene que aceptar certificados</strong> y funciona desde cualquier celular o red.</p>
+            <form id="smartThingsForm" class="ios-stack">
+              <label class="ios-field">
+                <span>SmartThings Personal Access Token (PAT)</span>
+                <input type="password" id="cfgStPat" placeholder="Pega tu token de account.smartthings.com/tokens" autocomplete="off" />
+              </label>
+              <label class="ios-field">
+                <span>Device ID (se detecta automático)</span>
+                <input type="text" id="cfgStDeviceId" placeholder="Automático al conectar" autocomplete="off" />
+              </label>
+              <div class="ios-btn-pair">
+                <a class="glass-soft-btn" href="https://account.smartthings.com/tokens" target="_blank" rel="noopener noreferrer">Crear Token</a>
+                <button class="ios-blue-btn" type="submit">Vincular mía TV</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- Profiles & Configuration -->
+        <div class="ios-group-header">PERFILES DE TELEVISOR</div>
+        <div class="ios-card">
+          <div class="ios-card-row">
+            <div class="profile-pills" id="profilePills"></div>
+            <button class="mini-pill" id="addTvProfileBtn" type="button">+ Nuevo</button>
+          </div>
+          <form id="tvConfigForm" class="ios-stack">
+            <div class="ios-grid-2">
+              <label class="ios-field">
+                <span>Nombre</span>
+                <input type="text" id="cfgName" required />
+              </label>
+              <label class="ios-field">
+                <span>IP Local</span>
+                <input type="text" id="cfgIp" required inputmode="decimal" />
+              </label>
+            </div>
+            <div class="ios-grid-proto">
+              <label class="ios-field">
+                <span>Protocolo</span>
+                <select id="cfgProtocol">
+                  <option value="wss">WSS (Seguro :8002)</option>
+                  <option value="ws">WS (Local :8001)</option>
+                </select>
+              </label>
+              <label class="ios-field">
+                <span>Puerto</span>
+                <input type="number" id="cfgPort" value="8002" />
+              </label>
+            </div>
+            <div class="ios-grid-2">
+              <label class="ios-field">
+                <span>Cliente</span>
+                <input type="text" id="cfgClientName" value="ControlWebMiaTV" />
+              </label>
+              <label class="ios-field">
+                <span>MAC Wi-Fi</span>
+                <input type="text" id="cfgMac" placeholder="20:15:DE:6A:97:BE" />
+              </label>
+            </div>
+            <label class="ios-field">
+              <span>Token de emparejamiento guardado</span>
+              <input type="text" id="cfgToken" placeholder="Automático al aceptar en pantalla del TV" />
+            </label>
+            <div class="ios-btn-pair">
+              <button class="ios-blue-btn" type="submit">Guardar y Conectar</button>
+              <button class="glass-soft-btn" id="clearTokenBtn" type="button">Limpiar Token</button>
+            </div>
+            <button class="ios-red-pill full hidden" id="deleteProfileBtn" type="button">Eliminar este perfil</button>
+          </form>
+        </div>
+
+        <!-- iOS Grouped Inset Toggles -->
+        <div class="ios-group-header">EXPERIENCIA</div>
+        <div class="ios-inset-list">
+          <label class="ios-switch-row">
+            <div>
+              <strong>Modo Demo interactivo</strong>
+              <small>Simula mía TV para probar sin conexión</small>
+            </div>
+            <input class="ios-switch" type="checkbox" id="prefDemoMode" />
+          </label>
+          <label class="ios-switch-row">
+            <div>
+              <strong>Respuesta háptica (Taptic)</strong>
+              <small>Vibración suave en cada botón y gesto</small>
+            </div>
+            <input class="ios-switch" type="checkbox" id="prefHaptics" checked />
+          </label>
+          <label class="ios-switch-row">
+            <div>
+              <strong>Sonido cristalino</strong>
+              <small>Clic acústico sutil al interactuar</small>
+            </div>
+            <input class="ios-switch" type="checkbox" id="prefSound" />
+          </label>
+          <label class="ios-switch-row">
+            <div>
+              <strong>Mantener pantalla activa</strong>
+              <small>Evita el bloqueo automático al usar el control</small>
+            </div>
+            <input class="ios-switch" type="checkbox" id="prefWakeLock" />
+          </label>
+          <label class="ios-switch-row">
+            <div>
+              <strong>Modo zurdo</strong>
+              <small>Intercambia Volumen y Canales de lado</small>
+            </div>
+            <input class="ios-switch" type="checkbox" id="prefLeftHand" />
+          </label>
+        </div>
+
+        <!-- Diagnostic Console -->
+        <div class="ios-group-header">CONSOLA EN VIVO</div>
+        <div class="ios-card">
+          <div class="ios-card-row">
+            <span class="ios-card-sub">Registro de comandos TX/RX</span>
+            <button class="mini-pill" id="clearLogsBtn" type="button">Limpiar</button>
+          </div>
+          <div class="log-console" id="logConsole" aria-live="polite"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- FLOATING LIQUID GLASS TAB BAR (iOS 26 STYLE) -->
+    <nav class="floating-tabbar" id="floatingTabbar" aria-label="Navegación principal">
+      <div class="tab-glider" id="tabGlider" aria-hidden="true"></div>
+      <button class="tab-item active" data-target="remote" data-index="0" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="4.5"/><circle cx="12" cy="8.5" r="2.2"/><circle cx="9.8" cy="14.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="14.2" cy="14.5" r="0.9" fill="currentColor" stroke="none"/><circle cx="12" cy="17.5" r="0.9" fill="currentColor" stroke="none"/></svg>
+        <span>Control</span>
+      </button>
+      <button class="tab-item" data-target="apps" data-index="1" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2.2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2.2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2.2"/></svg>
+        <span>Apps</span>
+      </button>
+      <button class="tab-item" data-target="keyboard" data-index="2" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="6.5" y1="9.5" x2="6.51" y2="9.5"/><line x1="10.2" y1="9.5" x2="10.21" y2="9.5"/><line x1="13.8" y1="9.5" x2="13.81" y2="9.5"/><line x1="17.5" y1="9.5" x2="17.51" y2="9.5"/><line x1="8" y1="14.5" x2="16" y2="14.5"/></svg>
+        <span>Teclado</span>
+      </button>
+      <button class="tab-item" data-target="pro" data-index="3" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <span>Atajos</span>
+      </button>
+      <button class="tab-item" data-target="settings" data-index="4" type="button">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Ajustes</span>
+      </button>
+    </nav>
+
+    <!-- FLOATING GLASS TOAST -->
+    <div class="ios-toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- APPLE SHEET: CONNECTION & CERTIFICATE -->
+    <div class="sheet-backdrop hidden" id="connectSheetBackdrop">
+      <div class="ios-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-top">
+          <div>
+            <h3 id="sheetTitle">mía TV</h3>
+            <p class="sheet-sub" id="sheetSubtitle">Samsung QN75Q60DAKXZL · 192.168.1.13:8002</p>
+          </div>
+          <button class="sheet-x" id="closeConnectSheetBtn" type="button" aria-label="Cerrar">✕</button>
+        </div>
+
+        <div class="sheet-status-card">
+          <strong id="sheetStateLabel">Listo para conectar</strong>
+          <p id="sheetStateDetail">El certificado de mía TV ya está empaquetado. Si es la primera vez en este navegador, acéptalo una sola vez o usa SmartThings Cloud (cero certificados).</p>
+        </div>
+
+        <div class="ios-stack">
+          <button class="ios-blue-btn full" id="sheetConnectBtn" type="button">Conectar con mía TV ahora</button>
+          <a class="glass-soft-btn full" id="sheetCertBtn" href="https://192.168.1.13:8002/api/v2/" target="_blank" rel="noopener noreferrer">
+            Confiar en certificado local (:8002)
+          </a>
+          <a class="mini-pill full center" href="./certs/mia-tv-apple.mobileconfig" download>
+            Instalar perfil Apple (.mobileconfig) para Safari/iOS
+          </a>
+          <button class="mini-pill full center" id="sheetSmartThingsBtn" type="button">
+            Usar SmartThings Cloud (0 certificados)
+          </button>
+          <button class="ios-ghost-btn full" id="sheetDemoBtn" type="button">
+            Activar Modo Demo (probar sin TV)
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- APPLE SHEET: CREATE SHORTCUT / MACRO -->
+    <div class="sheet-backdrop hidden" id="macroSheetBackdrop">
+      <div class="ios-sheet" role="dialog" aria-modal="true" aria-labelledby="macroSheetTitle">
+        <div class="sheet-grabber"></div>
+        <div class="sheet-top">
+          <h3 id="macroSheetTitle">Nuevo Atajo</h3>
+          <button class="sheet-x" id="closeMacroSheetBtn" type="button" aria-label="Cerrar">✕</button>
+        </div>
+        <form id="newMacroForm" class="ios-stack">
+          <label class="ios-field">
+            <span>Nombre del atajo</span>
+            <input type="text" id="macroNameInput" placeholder="Ej: Cine en Casa" required />
+          </label>
+          <label class="ios-field">
+            <span>Descripción</span>
+            <input type="text" id="macroDescInput" placeholder="Ej: Abre HDMI 1 y ajusta sonido" />
+          </label>
+          <div class="ios-inline-form">
+            <select id="macroStepSelect">
+              <option value="key:KEY_HDMI1">Entrada HDMI 1</option>
+              <option value="key:KEY_HDMI2">Entrada HDMI 2</option>
+              <option value="key:KEY_HDMI3">Entrada HDMI 3</option>
+              <option value="key:KEY_HOME">Ir a Smart Hub</option>
+              <option value="key:KEY_VOLUP">Subir Volumen (+)</option>
+              <option value="key:KEY_VOLDOWN">Bajar Volumen (−)</option>
+              <option value="key:KEY_MUTE">Silenciar</option>
+              <option value="key:KEY_PLAY_PAUSE">Play / Pausa</option>
+              <option value="key:KEY_UP">Arriba</option>
+              <option value="key:KEY_DOWN">Abajo</option>
+              <option value="key:KEY_LEFT">Izquierda</option>
+              <option value="key:KEY_RIGHT">Derecha</option>
+              <option value="key:KEY_ENTER">OK</option>
+              <option value="key:KEY_RETURN">Atrás</option>
+              <option value="key:KEY_AMBIENT">Modo Ambiente</option>
+              <option value="key:KEY_PMODE">Modo Imagen</option>
+              <option value="app:3201907018807">Abrir Netflix</option>
+              <option value="app:111299001912">Abrir YouTube</option>
+              <option value="app:3201910019365">Abrir Prime Video</option>
+              <option value="app:3201901017640">Abrir Disney+</option>
+              <option value="app:3202301029760">Abrir HBO Max</option>
+              <option value="app:3201606009684">Abrir Spotify</option>
+            </select>
+            <button class="glass-soft-btn sm" id="addMacroStepBtn" type="button">+ Paso</button>
+          </div>
+          <div class="macro-steps-preview" id="macroStepsPreview">
+            <span class="ios-card-sub">Agrega 1 o más acciones para tu atajo.</span>
+          </div>
+          <button class="ios-blue-btn full" type="submit">Guardar Atajo</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
