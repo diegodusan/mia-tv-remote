@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mia-tv-apple-light-v3';
+const CACHE_NAME = 'mia-tv-daylight-v4';
 const ASSETS = [
   './',
   './index.html',
@@ -6,8 +6,10 @@ const ASSETS = [
   './tv-client.js',
   './app.js',
   './manifest.webmanifest',
-  './icons/icon-192.svg',
-  './icons/icon-512.svg',
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
   './certs/mia-tv-apple.mobileconfig',
   './certs/samsung-smartview-root-ca-g2.cer',
   './certs/mia-tv-samsung.cer'
@@ -27,23 +29,21 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
+// Network-First para que las actualizaciones de GitHub Pages se reflejen de inmediato
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) {
     return;
   }
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      const networkFetch = fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || networkFetch;
-    })
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return response;
+      })
+      .catch(() => caches.match(event.request))
   );
 });

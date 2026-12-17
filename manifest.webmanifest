@@ -1,27 +1,35 @@
 {
-  "name": "mía TV — Apple OS Remote",
+  "id": "./",
+  "name": "mía TV — Control Samsung",
   "short_name": "mía TV",
-  "description": "Control remoto móvil estilo Apple OS Liquid Glass para Samsung Smart TV QLED (mía TV · QN75Q60D)",
+  "description": "Control remoto móvil diurno estilo Apple OS para Samsung QLED mía TV (QN75Q60D)",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "portrait",
-  "background_color": "#f5f7fc",
-  "theme_color": "#f5f7fc",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "lang": "es",
   "categories": ["utilities", "entertainment"],
   "icons": [
     {
-      "src": "./icons/icon-192.svg",
+      "src": "./icons/icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
-      "src": "./icons/icon-512.svg",
+      "src": "./icons/icon-512.png",
       "sizes": "512x512",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

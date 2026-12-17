@@ -818,23 +818,106 @@ export class SamsungTVClient {
     return this._sendRaw(payload, 'Solicitar apps instaladas');
   }
 
-  launchApp(appId, actionType = 'DEEP_LINK', metaTag = null) {
-    if (this.isSmartThingsMode() && !this.demoMode) {
+  /**
+   * Lanza una app en mía TV con doble estrategia real para Tizen 2024:
+   *  1) REST v2 POST https://<ip>:8002/api/v2/applications/<appId> (mode: 'no-cors' sin preflight)
+   *     — método oficial soportado por QN75Q60DAKXZL donde ed.apps.launch suele ser ignorado.
+   *  2) Respaldo/Deep-Link por WebSocket ed.apps.launch (NATIVE_LAUNCH / DEEP_LINK).
+   */
+  async launchApp(appId, actionType = 'NATIVE_LAUNCH', metaTag = null) {
+    const cleanId = String(appId || '').trim();
+    if (!cleanId) return false;
+
+    if (this.demoMode) {
+      this._log('TX', `[DEMO] APP LAUNCH: ${cleanId}${metaTag ? ` (${metaTag})` : ''}`);
+      return true;
+    }
+
+    if (this.isSmartThingsMode()) {
       return this._sendSmartThingsCommands(
-        [{ component: 'main', capability: 'custom.launchapp', command: 'launchApp', arguments: [String(appId)] }],
-        `APP: ${appId}`
+        [{ component: 'main', capability: 'custom.launchapp', command: 'launchApp', arguments: [cleanId] }],
+        `APP: ${cleanId}`
       );
     }
-    const data = {
-      appId: String(appId),
-      action_type: actionType || 'DEEP_LINK'
-    };
-    if (metaTag) data.metaTag = String(metaTag);
-    const payload = {
-      method: 'ms.channel.emit',
-      params: { event: 'ed.apps.launch', to: 'host', data }
-    };
-    return this._sendRaw(payload, `APP: ${appId}${metaTag ? ` (${metaTag})` : ''}`);
+
+    const ip = (this.profile.ip || '192.168.1.13').trim();
+    const isHttpsPage = typeof window !== 'undefined' && window.location.protocol === 'https:';
+    const httpProto = isHttpsPage || (this.profile.protocol || 'wss') === 'wss' ? 'https' : 'http';
+    const port = httpProto === 'https' ? (Number(this.profile.port) || 8002) : 8001;
+    const restUrl = `${httpProto}://${ip}:${port}/api/v2/applications/${encodeURIComponent(cleanId)}`;
+
+    let restDispatched = false;
+    if (!metaTag) {
+      try {
+        this._log('TX', `POST REST :${port} -> App ${cleanId}`);
+        await fetch(restUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          cache: 'no-store'
+        });
+        restDispatched = true;
+        this._log('RX', `POST enviado a mía TV (App ${cleanId})`);
+      } catch (err) {
+        this._log('ERR', `REST App Launch falló (${err.message}). Probando WebSocket...`);
+      }
+    }
+
+    // Si hay metaTag (URL) o si REST falló, o si el socket ya está abierto como refuerzo NATIVE_LAUNCH
+    if (metaTag || !restDispatched) {
+      const data = {
+        appId: cleanId,
+        action_type: metaTag ? 'DEEP_LINK' : (actionType || 'NATIVE_LAUNCH')
+      };
+      if (metaTag) data.metaTag = String(metaTag);
+      this._sendRaw({
+        method: 'ms.channel.emit',
+        params: { event: 'ed.apps.launch', to: 'host', data }
+      }, `WS APP: ${cleanId}${metaTag ? ` (${metaTag})` : ''}`);
+    }
+    return restDispatched;
+  }
+
+  /**
+   * Envía ráfaga rápida de teclas (ej: Volumen +5 / -5 o Saltar adelante)
+   */
+  async sendKeyBurst(keyCode, count = 4, intervalMs = 135) {
+    for (let i = 0; i < count; i++) {
+      this.sendKey(keyCode, 'Click');
+      if (i < count - 1) {
+        await new Promise((r) => setTimeout(r, intervalMs));
+      }
+    }
+  }
+
+  /**
+   * Mantiene pulsada una tecla (Press -> espera -> Release)
+   * Ideal para cerrar app trabada (Atrás 1.5s) o reinicio frío del TV (Power 3s)
+   */
+  async sendHoldKey(keyCode, holdMs = 1500) {
+    if (this.demoMode) {
+      this._log('TX', `[DEMO] HOLD ${holdMs}ms: ${keyCode}`);
+      return true;
+    }
+    this.sendKey(keyCode, 'Press');
+    await new Promise((r) => setTimeout(r, holdMs));
+    this.sendKey(keyCode, 'Release');
+    return true;
+  }
+
+  /**
+   * Marca un canal de varios dígitos (ej: "104" -> KEY_1, KEY_0, KEY_4, KEY_ENTER)
+   */
+  async dialChannel(channelStr) {
+    const digits = String(channelStr || '').replace(/[^0-9-]/g, '');
+    if (!digits) return false;
+    for (const ch of digits) {
+      const key = ch === '-' ? 'KEY_MINUS' : `KEY_${ch}`;
+      this.sendKey(key, 'Click');
+      await new Promise((r) => setTimeout(r, 170));
+    }
+    await new Promise((r) => setTimeout(r, 150));
+    this.sendKey('KEY_ENTER', 'Click');
+    return true;
   }
 
   openUrl(url) {
