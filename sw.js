@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mia-tv-apple-v2';
+const CACHE_NAME = 'mia-tv-apple-light-v3';
 const ASSETS = [
   './',
   './index.html',
