@@ -870,8 +870,9 @@ select option { background: #ffffff; color: #111827; }
 .sheet-sub { margin: 2px 0 0; font-size: 0.76rem; color: var(--ink-secondary); }
 .sheet-x { width: 32px; height: 32px; border-radius: 50%; border: none; background: #f1f5f9; color: var(--ink-primary); cursor: pointer; }
 .sheet-status-card { padding: 12px 14px; border-radius: 16px; background: #f8fafc; border: 1px solid var(--border-crisp); }
-.sheet-status-card strong { display: block; font-size: 0.87rem; margin-bottom: 3px; color: var(--ink-primary); }
-.sheet-status-card p { margin: 0; font-size: 0.77rem; color: var(--ink-secondary); line-height: 1.42; }
+.sheet-status-card > strong { display: block; font-size: 0.87rem; margin-bottom: 3px; color: var(--ink-primary); }
+.sheet-status-card p { margin: 0; font-size: 0.77rem; color: var(--ink-secondary); line-height: 1.45; }
+.sheet-status-card p strong { display: inline; font-weight: 700; color: var(--ink-primary); }
 
 .macro-steps-preview {
   min-height: 46px; padding: 10px; border-radius: 13px;
