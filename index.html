@@ -516,17 +516,49 @@
         </div>
 
         <!-- TRANSPORT MODE -->
-        <div class="ios-group-header">MODO DE CONEXIÓN</div>
+        <div class="ios-group-header">VINCULACIÓN ÚNICA Y ENCENDIDO ETERNO</div>
         <div class="ios-card">
-          <div class="transport-pills" id="transportPills">
-            <button class="transport-pill active" data-transport="local" type="button">
-              <strong>Wi-Fi Local (:8002)</strong>
-              <span>Ultra rápido · 15ms</span>
+          <div class="transport-pills three-col" id="transportPills">
+            <button class="transport-pill active" data-transport="auto" type="button">
+              <strong>Híbrido Eterno</strong>
+              <span>Wi-Fi + Encender</span>
+            </button>
+            <button class="transport-pill" data-transport="local" type="button">
+              <strong>Solo Wi-Fi</strong>
+              <span>Local :8002</span>
             </button>
             <button class="transport-pill" data-transport="smartthings" type="button">
-              <strong>SmartThings Cloud</strong>
-              <span>0 certificados · Cualquier red</span>
+              <strong>Solo Cloud</strong>
+              <span>0 certificados</span>
             </button>
+          </div>
+
+          <!-- Always-On Wake-from-OFF SmartThings Binder (visible in auto & smartthings) -->
+          <div class="transport-panel" id="panelSmartThings">
+            <div class="wake-box">
+              <div class="wake-box-head">
+                <span class="wake-badge">⚡</span>
+                <div>
+                  <strong>Encender mía TV incluso apagado (1 sola vez)</strong>
+                  <span>Cuando el TV está apagado cierra su Wi-Fi local (:8002). Vincula tu token SmartThings una vez para que el botón rojo lo despierte siempre.</span>
+                </div>
+              </div>
+            </div>
+            <form id="smartThingsForm" class="ios-stack">
+              <label class="ios-field">
+                <span>Token SmartThings (se guarda para siempre)</span>
+                <input type="password" id="cfgStPat" placeholder="Pega tu token de account.smartthings.com/tokens" autocomplete="off" />
+              </label>
+              <label class="ios-field">
+                <span>Device ID de mía TV (automático)</span>
+                <input type="text" id="cfgStDeviceId" placeholder="Se detecta automáticamente al guardar" autocomplete="off" />
+              </label>
+              <div class="ios-btn-pair">
+                <a class="day-soft-btn" href="https://account.smartthings.com/tokens" target="_blank" rel="noopener noreferrer">1. Obtener Token</a>
+                <button class="ios-blue-btn" type="submit">2. Guardar para siempre</button>
+              </div>
+            </form>
+            <p class="ios-card-sub small-note">En mía TV verifica una sola vez: <strong>Ajustes → Conexión → Red → Ajustes expertos → Encender con móvil: Activado</strong>.</p>
           </div>
 
           <div class="transport-panel" id="panelLocalCert">
@@ -534,39 +566,20 @@
               <div class="cert-verified-head">
                 <span class="cert-shield">✓</span>
                 <div>
-                  <strong>Certificado de mía TV empaquetado</strong>
-                  <span>Samsung SmartViewSDK Cert. G2 (2022–2072)</span>
+                  <strong id="eternalPairTitle">Vinculación única Wi-Fi (:8002)</strong>
+                  <span id="eternalPairSub">Empareja 1 sola vez con el TV encendido; luego reconecta solo eternamente.</span>
                 </div>
               </div>
               <code class="cert-fp">SHA-256: 8F:D9:78:33:AE:AF:03:25…D8:76:31:FA:48</code>
-              <p class="ios-card-sub">Confirma una vez el certificado local (:8002) para habilitar tanto el control WebSocket como el lanzamiento real de apps (POST :8002).</p>
             </div>
             <div class="ios-btn-pair">
               <a class="day-soft-btn" id="trustCertLink" href="https://192.168.1.13:8002/api/v2/" target="_blank" rel="noopener noreferrer">1. Confiar (:8002)</a>
-              <button class="ios-blue-btn" id="settingsConnectBtn" type="button">2. Conectar TV</button>
+              <button class="ios-blue-btn" id="settingsConnectBtn" type="button">2. Vincular Wi-Fi</button>
             </div>
             <div class="ios-btn-pair">
               <a class="mini-pill center" href="./certs/mia-tv-apple.mobileconfig" download>Perfil Apple (.mobileconfig)</a>
               <a class="mini-pill center" href="./certs/samsung-smartview-root-ca-g2.cer" download>Certificado CA (.cer)</a>
             </div>
-          </div>
-
-          <div class="transport-panel hidden" id="panelSmartThings">
-            <p class="ios-card-sub">Usa la API HTTPS oficial de Samsung SmartThings: <strong>sin avisos de certificado</strong> y funciona desde cualquier red.</p>
-            <form id="smartThingsForm" class="ios-stack">
-              <label class="ios-field">
-                <span>SmartThings Personal Access Token (PAT)</span>
-                <input type="password" id="cfgStPat" placeholder="Pega tu token de account.smartthings.com/tokens" autocomplete="off" />
-              </label>
-              <label class="ios-field">
-                <span>Device ID (se detecta automático)</span>
-                <input type="text" id="cfgStDeviceId" placeholder="Automático al conectar" autocomplete="off" />
-              </label>
-              <div class="ios-btn-pair">
-                <a class="day-soft-btn" href="https://account.smartthings.com/tokens" target="_blank" rel="noopener noreferrer">Crear Token</a>
-                <button class="ios-blue-btn" type="submit">Vincular mía TV</button>
-              </div>
-            </form>
           </div>
         </div>
 

@@ -177,7 +177,8 @@ button, a { font-family: inherit; color: inherit; text-decoration: none; }
   transition: background 0.2s, box-shadow 0.2s;
 }
 .status-dot.connected { background: var(--apple-green); box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); }
-.status-dot.connecting, .status-dot.pairing { background: var(--apple-amber); animation: iosPulse 1s infinite; }
+.status-dot.connecting, .status-dot.pairing, .status-dot.waking { background: var(--apple-amber); animation: iosPulse 1s infinite; }
+.status-dot.standby { background: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22); }
 .status-dot.demo { background: var(--apple-blue); box-shadow: 0 0 0 3px rgba(0, 122, 255, 0.18); }
 .status-dot.error { background: var(--apple-red); box-shadow: 0 0 0 3px rgba(255, 59, 48, 0.2); }
 @keyframes iosPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.32); opacity: 0.6; } }
@@ -739,15 +740,28 @@ select option { background: #ffffff; color: #111827; }
 .install-card-head { display: flex; align-items: center; gap: 11px; }
 
 .transport-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.transport-pills.three-col { grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .transport-pill {
-  padding: 10px; border-radius: 15px; border: 1px solid var(--border-crisp);
+  padding: 9px 8px; border-radius: 14px; border: 1px solid var(--border-crisp);
   background: #f8fafc; text-align: left; cursor: pointer;
   display: flex; flex-direction: column; gap: 2px;
 }
-.transport-pill strong { font-size: 0.79rem; color: var(--ink-primary); }
-.transport-pill span { font-size: 0.67rem; color: var(--ink-secondary); }
+.transport-pill strong { font-size: 0.75rem; color: var(--ink-primary); }
+.transport-pill span { font-size: 0.64rem; color: var(--ink-secondary); }
 .transport-pill.active { background: var(--apple-blue-soft); border-color: var(--apple-blue); }
 .transport-panel { display: flex; flex-direction: column; gap: 10px; }
+
+.wake-box {
+  padding: 11px 12px; border-radius: 15px;
+  background: #eff6ff; border: 1px solid #bfdbfe;
+}
+.wake-box-head { display: flex; align-items: flex-start; gap: 9px; }
+.wake-badge {
+  width: 26px; height: 26px; border-radius: 50%; background: var(--apple-blue); color: #fff;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 0.82rem;
+}
+.wake-box-head strong { display: block; font-size: 0.8rem; color: var(--ink-primary); }
+.wake-box-head span { display: block; font-size: 0.7rem; color: var(--ink-secondary); line-height: 1.38; margin-top: 2px; }
 
 .cert-verified-box {
   padding: 11px 12px; border-radius: 15px;

@@ -5,52 +5,85 @@ import {
   SamsungTVClient
 } from './tv-client.js';
 
-const STORAGE_KEY = 'mia_tv_remote_daylight_v4';
+const STORAGE_KEY = 'mia_tv_remote_daylight_v5';
+const IDB_NAME = 'mia_tv_eternal_db';
+const IDB_STORE = 'state';
 
-function loadState() {
+function idbOpen() {
+  return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) return reject(new Error('No IDB'));
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbWrite(value) {
   try {
-    const raw =
-      localStorage.getItem(STORAGE_KEY) ||
-      localStorage.getItem('mia_tv_remote_apple_v2') ||
-      localStorage.getItem('mia_tv_remote_state_v1');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      return {
-        profiles: Array.isArray(parsed.profiles) && parsed.profiles.length
-          ? parsed.profiles.map((p) => ({ ...DEFAULT_MIA_TV, ...p }))
-          : [{ ...DEFAULT_MIA_TV }],
-        activeProfileId: parsed.activeProfileId || DEFAULT_MIA_TV.id,
-        macros: Array.isArray(parsed.macros) && parsed.macros.length ? parsed.macros : structuredClone(DEFAULT_MACROS),
-        textHistory: Array.isArray(parsed.textHistory) ? parsed.textHistory : [],
-        prefs: {
-          demoMode: false,
-          haptics: true,
-          sound: false,
-          wakeLock: false,
-          leftHand: false,
-          remoteLayout: 'quick', // 'quick' | 'full'
-          ...(parsed.prefs || {})
-        }
-      };
-    }
+    const db = await idbOpen();
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).put(value, 'appState');
   } catch (_) {}
+}
+
+async function idbRead() {
+  try {
+    const db = await idbOpen();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get('appState');
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (_) {
+    return null;
+  }
+}
+
+function hydrateState(parsed) {
   return {
-    profiles: [{ ...DEFAULT_MIA_TV }],
-    activeProfileId: DEFAULT_MIA_TV.id,
-    macros: structuredClone(DEFAULT_MACROS),
-    textHistory: [],
+    profiles: Array.isArray(parsed.profiles) && parsed.profiles.length
+      ? parsed.profiles.map((p) => {
+          const merged = { ...DEFAULT_MIA_TV, ...p };
+          // Migrar perfil por defecto antiguo a modo Híbrido Eterno ('auto')
+          if (!merged.transport || merged.transport === 'local') {
+            merged.transport = 'auto';
+          }
+          if (merged.token) merged.pairedForever = true;
+          return merged;
+        })
+      : [{ ...DEFAULT_MIA_TV }],
+    activeProfileId: parsed.activeProfileId || DEFAULT_MIA_TV.id,
+    macros: Array.isArray(parsed.macros) && parsed.macros.length ? parsed.macros : structuredClone(DEFAULT_MACROS),
+    textHistory: Array.isArray(parsed.textHistory) ? parsed.textHistory : [],
     prefs: {
       demoMode: false,
       haptics: true,
       sound: false,
       wakeLock: false,
       leftHand: false,
-      remoteLayout: 'quick'
+      remoteLayout: 'quick',
+      ...(parsed.prefs || {})
     }
   };
 }
 
-const appState = loadState();
+function loadState() {
+  try {
+    const raw =
+      localStorage.getItem(STORAGE_KEY) ||
+      localStorage.getItem('mia_tv_remote_daylight_v4') ||
+      localStorage.getItem('mia_tv_remote_apple_v2') ||
+      localStorage.getItem('mia_tv_remote_state_v1');
+    if (raw) return hydrateState(JSON.parse(raw));
+  } catch (_) {}
+  return hydrateState({});
+}
+
+let appState = loadState();
 let syncedTvApps = [];
 let wakeLockSentinel = null;
 let sleepTimerInterval = null;
@@ -64,6 +97,12 @@ let deferredInstallPrompt = null;
 
 function saveState() {
   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (_) {}
+  idbWrite(appState);
+}
+
+// Pedir almacenamiento persistente al navegador para que el vínculo nunca se borre
+if (navigator.storage && navigator.storage.persist) {
+  navigator.storage.persist().catch(() => {});
 }
 
 function getActiveProfile() {
@@ -119,10 +158,11 @@ const tvClient = new SamsungTVClient({
   },
   onToken(newToken) {
     const profile = getActiveProfile();
-    profile.token = newToken;
+    if (newToken && newToken !== 'PAIRED') profile.token = newToken;
+    profile.pairedForever = true;
     saveState();
     renderSettingsForm();
-    showToast('Token guardado — próximas conexiones automáticas');
+    showToast('Vínculo eterno guardado — ya no pedirá permiso nunca más');
   },
   onSmartThingsDevice(deviceId, label) {
     const profile = getActiveProfile();
@@ -248,34 +288,56 @@ function renderConnectionState(state, error) {
   const profile = getActiveProfile();
   const certUrl = tvClient.getCertUrl();
   const isCloud = profile.transport === 'smartthings';
+  const hasWake = Boolean((profile.smartThingsPat || '').trim());
 
   headerTvName.textContent = profile.name;
   sheetTitle.textContent = profile.name;
   sheetSubtitle.textContent = isCloud
-    ? `${profile.model} · SmartThings Cloud (0 certs)`
-    : `${profile.model} · ${profile.ip}:${profile.port}`;
+    ? `${profile.model} · SmartThings Cloud`
+    : `${profile.model} · ${profile.ip} (${profile.pairedForever ? 'Vínculo eterno ✓' : '1ra conexión'})`;
   sheetCertBtn.href = certUrl;
   trustCertLink.href = certUrl;
 
+  const pairTitle = document.getElementById('eternalPairTitle');
+  const pairSub = document.getElementById('eternalPairSub');
+  if (pairTitle && pairSub) {
+    if (profile.pairedForever) {
+      pairTitle.textContent = 'Vínculo Wi-Fi eterno activo ✓';
+      pairSub.textContent = 'Token guardado permanentemente. Reconecta automáticamente apenas enciende el TV.';
+    } else {
+      pairTitle.textContent = 'Vinculación única Wi-Fi (:8002)';
+      pairSub.textContent = 'Empareja 1 sola vez con el TV encendido; luego reconecta solo eternamente.';
+    }
+  }
+
   statusDot.className = `status-dot ${state}`;
   quickConnectBtn.classList.toggle('is-connected', state === 'connected' || state === 'demo');
-  dynamicIsland.classList.toggle('active-signal', state === 'connected' || state === 'demo' || state === 'pairing');
+  dynamicIsland.classList.toggle('active-signal', state === 'connected' || state === 'demo' || state === 'pairing' || state === 'waking');
 
   const metaByState = {
-    disconnected: isCloud ? 'Cloud · Toca para conectar' : `${profile.ip} · Toca para conectar`,
-    connecting: isCloud ? 'Conectando SmartThings...' : `Conectando a ${profile.ip}...`,
+    disconnected: isCloud ? 'Cloud · Toca para conectar' : `${profile.ip} · Listo`,
+    connecting: isCloud ? 'Conectando Cloud...' : `Buscando a ${profile.name}...`,
     pairing: `Acepta "Permitir" en ${profile.name}`,
-    connected: isCloud ? 'Conectado · SmartThings Cloud' : `Conectado · ${profile.ip}`,
+    connected: tvClient.activeChannel === 'cloud' ? 'Conectado · SmartThings Cloud' : `Conectado · Vínculo eterno`,
+    standby: hasWake ? 'TV apagado · Toca 🔴 para encender' : 'TV apagado · Reconexión automática',
+    waking: 'Encendiendo mía TV...',
     demo: 'Modo Demo · Simulación',
-    error: isCloud ? 'Revisar SmartThings' : 'Certificado / Red pendiente'
+    error: isCloud ? 'Revisar SmartThings' : 'Enciende TV o vincula 1 vez'
   };
   headerTvMeta.textContent = metaByState[state] || profile.ip;
 
   const sheetLabels = {
-    disconnected: ['Listo para conectar', 'Confía una vez en el certificado local (:8002) de mía TV para activar el control y el lanzamiento directo de apps, o usa SmartThings Cloud.'],
-    connecting: ['Conectando...', isCloud ? 'Conectando con Samsung SmartThings Cloud...' : `Abriendo canal seguro WSS a ${profile.ip}:${profile.port}...`],
-    pairing: ['Autoriza en el televisor', `Selecciona "Permitir" en la pantalla de ${profile.name} una sola vez.`],
-    connected: ['Conectado correctamente', isCloud ? 'Control en la nube activo (HTTPS oficial, sin certificados).' : `Control directo y lanzamiento REST de apps activos con ${profile.name}.`],
+    disconnected: ['Listo para vincular (1 sola vez)', 'Con mía TV encendido, confía 1 vez en :8002 y pulsa Conectar. Luego quedará vinculado eternamente.'],
+    connecting: ['Conectando...', isCloud ? 'Conectando con SmartThings Cloud...' : `Buscando mía TV en ${profile.ip}:${profile.port}...`],
+    pairing: ['Autoriza 1 sola vez en el TV', `Selecciona "Permitir" en la pantalla de ${profile.name}. El token se guardará para siempre.`],
+    connected: ['Conectado (Vínculo Eterno)', tvClient.activeChannel === 'cloud' ? 'Control activo vía SmartThings Cloud.' : `Control directo ultra-rápido y apps REST activos con ${profile.name}.`],
+    standby: [
+      'mía TV está apagado (Standby)',
+      hasWake
+        ? 'Tu vínculo está activo. Pulsa el botón rojo 🔴 para encender mía TV ahora; luego pasará solo a Wi-Fi local.'
+        : 'Tu vínculo Wi-Fi está guardado y reconectará solo apenas encienda el TV. Para encenderlo desde apagado con 🔴, agrega tu token SmartThings 1 sola vez en Ajustes.'
+    ],
+    waking: ['Despertando mía TV...', 'Se envió la orden de encendido por SmartThings. Reconectando automáticamente al Wi-Fi local...'],
     demo: ['Modo Demo activo', 'Todos los botones, apps rápidas, gestos y atajos se simulan localmente.'],
     error: ['Conexión pendiente', error?.message || 'No se pudo conectar al televisor.']
   };
@@ -288,15 +350,25 @@ function renderConnectionState(state, error) {
   if (state === 'pairing') {
     contextBanner.classList.add('warn');
     bannerIcon.textContent = '📺';
-    bannerText.textContent = `Pulsa "Permitir" en la pantalla de ${profile.name}.`;
+    bannerText.textContent = `Pulsa "Permitir" en la pantalla de ${profile.name} (solo 1 vez).`;
     bannerActionBtn.textContent = 'Guía';
     bannerActionBtn.onclick = () => openConnectSheet();
-  } else if (state === 'error' && error?.code === 'cert_required') {
-    contextBanner.classList.add('danger');
-    bannerIcon.textContent = '🔐';
-    bannerText.textContent = 'Confía 1 vez en el cert. (:8002) para control y apps.';
-    bannerActionBtn.textContent = 'Confiar';
-    bannerActionBtn.onclick = () => window.open(certUrl, '_blank', 'noopener');
+  } else if (state === 'waking') {
+    bannerIcon.textContent = '⚡';
+    bannerText.textContent = 'Encendiendo mía TV y reconectando a Wi-Fi...';
+    bannerActionBtn.textContent = 'Estado';
+    bannerActionBtn.onclick = () => openConnectSheet();
+  } else if (state === 'standby' && !hasWake) {
+    bannerIcon.textContent = '🌙';
+    bannerText.textContent = 'TV apagado · Activa SmartThings 1 vez para encenderlo con 🔴.';
+    bannerActionBtn.textContent = 'Activar';
+    bannerActionBtn.onclick = () => switchTab('settings', 4);
+  } else if (state === 'error' && error?.code === 'cert_or_standby') {
+    contextBanner.classList.add('warn');
+    bannerIcon.textContent = '⚡';
+    bannerText.textContent = 'Enciende mía TV para vincular 1 vez o activa SmartThings.';
+    bannerActionBtn.textContent = 'Configurar';
+    bannerActionBtn.onclick = () => switchTab('settings', 4);
   } else if (state === 'error') {
     contextBanner.classList.add('danger');
     bannerIcon.textContent = '⚠️';
@@ -419,9 +491,18 @@ function lightClickwheelAt(clientX, clientY) {
   wheelGlowTimer = setTimeout(() => wheelGlow.classList.remove('lit'), 260);
 }
 
-function triggerKey(keyCode, label, strong = false, levelHint = null) {
+async function triggerKey(keyCode, label, strong = false, levelHint = null) {
   feedbackPulse(strong);
-  tvClient.sendKey(keyCode, 'Click');
+  const res = await tvClient.sendKey(keyCode, 'Click');
+  if (keyCode === 'KEY_POWER' && res && res.reason === 'needs_smartthings_wake') {
+    showToast('TV apagado · Activa SmartThings 1 vez para encenderlo con 🔴');
+    switchTab('settings', 4);
+    return;
+  }
+  if (keyCode === 'KEY_POWER' && res && (res.method === 'hybrid_wake' || res.method === 'cloud')) {
+    showToast('⚡ Encendiendo mía TV...');
+    return;
+  }
   if (levelHint === 'vol-up') {
     visualVolLevel = Math.min(100, visualVolLevel + 6);
     volLevelBar.style.height = `${visualVolLevel}%`;
@@ -845,10 +926,11 @@ const panelLocalCert = document.getElementById('panelLocalCert');
 const panelSmartThings = document.getElementById('panelSmartThings');
 
 function syncTransportUI() {
-  const mode = getActiveProfile().transport || 'local';
+  const mode = getActiveProfile().transport || 'auto';
   transportPills.forEach((p) => p.classList.toggle('active', p.dataset.transport === mode));
-  panelLocalCert.classList.toggle('hidden', mode !== 'local');
-  panelSmartThings.classList.toggle('hidden', mode !== 'smartthings');
+  // En 'auto' (Híbrido Eterno) se muestran ambos paneles (Auto-Encendido SmartThings + Wi-Fi :8002)
+  panelLocalCert.classList.toggle('hidden', mode === 'smartthings');
+  panelSmartThings.classList.toggle('hidden', mode === 'local');
 }
 transportPills.forEach((pill) => {
   pill.addEventListener('click', () => {
@@ -859,10 +941,11 @@ transportPills.forEach((pill) => {
 document.getElementById('smartThingsForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const p = getActiveProfile();
-  p.transport = 'smartthings';
+  if (p.transport === 'local') p.transport = 'auto';
   p.smartThingsPat = document.getElementById('cfgStPat').value.trim();
   p.smartThingsDeviceId = document.getElementById('cfgStDeviceId').value.trim();
   appState.prefs.demoMode = false; saveState(); syncPrefsUI(); tvClient.setDemoMode(false); applyActiveProfile(true);
+  showToast('SmartThings guardado para siempre ✓');
 });
 
 const profilePills = document.getElementById('profilePills');
@@ -1013,20 +1096,30 @@ window.addEventListener('keydown', (e) => {
   if (map[e.key]) { e.preventDefault(); triggerKey(map[e.key][0], map[e.key][1], false, map[e.key][2] || null); }
 });
 
+function resumeEternalConnection() {
+  if (appState.prefs.demoMode) return;
+  const p = getActiveProfile();
+  if (tvClient.state !== 'connected' && tvClient.state !== 'connecting' && tvClient.state !== 'pairing') {
+    if (p.pairedForever || p.token || p.smartThingsPat) {
+      tvClient.connect(true);
+    }
+  }
+}
+
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') {
     if (appState.prefs.wakeLock) applyWakeLock(true);
-    if (!appState.prefs.demoMode && tvClient.state === 'disconnected' && (getActiveProfile().token || getActiveProfile().smartThingsPat)) {
-      tvClient.connect();
-    }
+    resumeEternalConnection();
   }
 });
+window.addEventListener('focus', resumeEternalConnection);
+window.addEventListener('online', resumeEternalConnection);
 
 function escapeHtml(str) {
   return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-// ── INIT ───────────────────────────────────────────────────────
+// ── INIT + RESTORE FROM INDEXEDDB IF LOCALSTORAGE WAS CLEARED ──
 bindRemoteButtons();
 syncPrefsUI();
 applyActiveProfile(false);
@@ -1036,11 +1129,31 @@ renderMacros();
 renderLogs(tvClient.logs);
 updateInstallUI();
 
-if (appState.prefs.demoMode) {
-  tvClient.setDemoMode(true);
-} else if (getActiveProfile().token || (getActiveProfile().transport === 'smartthings' && getActiveProfile().smartThingsPat)) {
-  tvClient.connect();
+async function bootstrapEternalState() {
+  // Si localStorage perdió el token o PAT, lo restauramos automáticamente desde IndexedDB
+  const cur = getActiveProfile();
+  if (!cur.token && !cur.smartThingsPat) {
+    const backup = await idbRead();
+    if (backup && Array.isArray(backup.profiles) && backup.profiles.length) {
+      appState = hydrateState(backup);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (_) {}
+      syncPrefsUI();
+      applyActiveProfile(false);
+      renderMacros();
+      renderTextHistory();
+    }
+  }
+
+  if (appState.prefs.demoMode) {
+    tvClient.setDemoMode(true);
+  } else {
+    const p = getActiveProfile();
+    if (p.pairedForever || p.token || p.smartThingsPat) {
+      tvClient.connect(true);
+    }
+  }
 }
+bootstrapEternalState();
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
