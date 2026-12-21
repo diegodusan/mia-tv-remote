@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "mía TV — Control Remoto",
   "short_name": "mía TV",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "description": "Control remoto rápido estilo Apple OS (Modo Día y Noche) para Samsung QLED mía TV con logos oficiales de apps y cambio de HDMI.",
   "icons": {
     "16": "icons/icon-16.png",

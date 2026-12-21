@@ -348,7 +348,9 @@ export class SamsungTVClient {
     this.connectStartedAt = 0;
     this.manualDisconnect = false;
     this.reconnectTimer = null;
+    this.reconnectAttempts = 0;
     this.standbyPollTimer = null;
+    this.lastSmartThingsSyncAt = 0;
     this.wakingUntil = 0;
     this.pendingQueue = [];
     this.logs = [];
@@ -428,7 +430,8 @@ export class SamsungTVClient {
     }
 
     this._connectLocalWss(silent);
-    if (this.hasSmartThings()) {
+    if (this.hasSmartThings() && Date.now() - this.lastSmartThingsSyncAt > 45000) {
+      this.lastSmartThingsSyncAt = Date.now();
       this.refreshSmartThingsMetadata().catch(() => {});
     }
   }
@@ -683,14 +686,11 @@ export class SamsungTVClient {
         this.activeChannel = 'local';
         this.lastPowerState = 'on';
         this.wakingUntil = 0;
+        this.reconnectAttempts = 0;
         this._setState('connected', null);
+        // Solo despacha comandos recién pulsados (<2s); nunca envía nada automático al TV al reconectar
+        // (evita que ed.installedApp.get saque al TV de HDMI o de la app que estás viendo).
         this._flushQueue();
-        // Sincronizar automáticamente la lista de apps instaladas en mía TV
-        setTimeout(() => {
-          if (this.ws && this.ws.readyState === WebSocket.OPEN) {
-            this.requestInstalledApps(true);
-          }
-        }, 450);
       } else if (evt === 'ms.channel.unauthorized') {
         this.profile.pairedForever = false;
         this._setState('error', {
@@ -753,7 +753,9 @@ export class SamsungTVClient {
             this._log('SYS', 'mía TV está apagado (Standby). Reconexión automática en espera...');
           }
           this._setState('standby', null);
-          this._scheduleEternalReconnect(5500);
+          const backoffMs = Math.min(30000, 10000 + this.reconnectAttempts * 6000);
+          this.reconnectAttempts++;
+          this._scheduleEternalReconnect(backoffMs);
         }
         return;
       }
@@ -836,7 +838,10 @@ export class SamsungTVClient {
       }
     }
 
-    if (this.pendingQueue.length < 4) this.pendingQueue.push({ payload, label });
+    // Solo encolar durante 2 segundos si el usuario acaba de pulsar una tecla mientras reconecta
+    if (this.pendingQueue.length < 2) {
+      this.pendingQueue.push({ payload, label, at: Date.now() });
+    }
     if (this.state === 'disconnected' || this.state === 'standby' || this.state === 'error') {
       this.connect(true);
     }
@@ -844,10 +849,14 @@ export class SamsungTVClient {
   }
 
   _flushQueue() {
+    const now = Date.now();
     while (this.pendingQueue.length > 0 && this.state === 'connected') {
       const item = this.pendingQueue.shift();
-      this._sendRaw(item.payload, item.label);
+      if (now - (item.at || 0) <= 2200) {
+        this._sendRaw(item.payload, item.label);
+      }
     }
+    this.pendingQueue = [];
   }
 
   /**
@@ -1077,15 +1086,16 @@ export class SamsungTVClient {
       }, 240);
       return true;
     }
-    const sent = this._sendRaw(
+    // En la extensión de Chrome usamos solo lectura REST :8002 (no interrumpe lo que estás viendo)
+    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id) {
+      this.probeInstalledAppsViaRest(silent).catch(() => {});
+      return true;
+    }
+    // En Web solo se ejecuta si el usuario pulsa manualmente "Sincronizar"
+    return this._sendRaw(
       { method: 'ms.channel.emit', params: { event: 'ed.installedApp.get', to: 'host' } },
       'Sincronizar apps instaladas (ed.installedApp.get)'
     );
-    // En la extensión de Chrome (con permiso directo al TV) también verificamos por REST :8002
-    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id) {
-      this.probeInstalledAppsViaRest(silent).catch(() => {});
-    }
-    return sent;
   }
 
   _sendWsAppLaunch(appId, actionType = 'DEEP_LINK', metaTag = null) {

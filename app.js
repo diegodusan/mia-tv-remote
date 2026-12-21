@@ -1424,9 +1424,6 @@ window.addEventListener('keydown', (e) => {
 function resumeEternalConnection() {
   if (appState.prefs.demoMode) return;
   const p = getActiveProfile();
-  if (p.smartThingsPat) {
-    tvClient.refreshSmartThingsMetadata().catch(() => {});
-  }
   if (tvClient.state !== 'connected' && tvClient.state !== 'connecting' && tvClient.state !== 'pairing') {
     if (p.pairedForever || p.token || p.smartThingsPat) {
       tvClient.connect(true);
