@@ -166,14 +166,18 @@ html[data-theme="dark"] .ext-theme-btn .i-moon { display: none; }
 .ext-app-badge svg { width: 19px; height: 19px; display: block; }
 
 /* HDMI STRIP & QUICK ROW */
-.ext-hdmi-strip { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.ext-hdmi-strip { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+.ext-hdmi-strip::-webkit-scrollbar { display: none; }
 .ext-hdmi-btn {
-  height: 29px; border-radius: 10px; border: 1px solid var(--border);
+  flex: 1 0 auto; height: 29px; padding: 0 9px; border-radius: 10px; border: 1px solid var(--border);
   background: var(--surface); box-shadow: var(--shadow-sm);
-  font-size: 0.66rem; font-weight: 700; cursor: pointer;
-  transition: transform 0.15s var(--spring), border-color 0.15s;
+  font-size: 0.66rem; font-weight: 700; white-space: nowrap; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  transition: transform 0.15s var(--spring), border-color 0.15s, background 0.15s;
 }
-.ext-hdmi-btn.tint { background: var(--blue-soft); border-color: var(--blue-border); color: var(--blue); }
+.ext-hdmi-btn.is-active { background: var(--blue); border-color: var(--blue); color: #fff; }
+.ext-hdmi-dot { width: 5px; height: 5px; border-radius: 50%; background: #4ade80; }
+.ext-hdmi-btn.tint { flex: 0 0 auto; background: var(--blue-soft); border-color: var(--blue-border); color: var(--blue); }
 .ext-hdmi-btn:hover { border-color: var(--blue-border); }
 .ext-hdmi-btn:active { transform: scale(0.91); }
 
@@ -239,11 +243,6 @@ html[data-theme="dark"] .ext-theme-btn .i-moon { display: none; }
   background: var(--surface); box-shadow: var(--shadow-sm);
   display: flex; flex-direction: column; align-items: center; justify-content: space-between;
   padding: 4px; min-height: 106px; overflow: hidden;
-}
-.ext-vol-fill {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  background: linear-gradient(180deg, rgba(56, 152, 255, 0.22) 0%, rgba(56, 152, 255, 0.06) 100%);
-  transition: height 0.25s var(--spring); pointer-events: none;
 }
 .ext-cap-btn {
   position: relative; z-index: 2; width: 52px; height: 34px; border-radius: 14px;

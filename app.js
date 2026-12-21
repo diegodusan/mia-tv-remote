@@ -1,5 +1,6 @@
 import {
   DEFAULT_MIA_TV,
+  HDMI_SOURCES,
   VERIFIED_APPS,
   SamsungTVClient
 } from './tv-client.js';
@@ -84,7 +85,8 @@ function loadState() {
 }
 
 let appState = loadState();
-let syncedTvApps = [];
+let syncedTvApps = Array.isArray(getActiveProfile().installedApps) ? getActiveProfile().installedApps : [];
+let activeInputSource = '';
 let activeAppCategory = 'all';
 let wakeLockSentinel = null;
 let sleepTimerInterval = null;
@@ -94,7 +96,6 @@ let islandPulseTimer = null;
 let islandLiveTimer = null;
 let baseMetaText = 'QN75Q60D · 192.168.1.13';
 let audioCtx = null;
-let visualVolLevel = 55;
 let deferredInstallPrompt = null;
 
 function saveState() {
@@ -285,13 +286,22 @@ const tvClient = new SamsungTVClient({
     showToast(`SmartThings vinculado: ${label || 'mía TV'}`);
   },
   onInstalledApps(apps, silent = false) {
-    syncedTvApps = apps;
+    syncedTvApps = Array.isArray(apps) ? apps : [];
+    const profile = getActiveProfile();
+    profile.installedApps = syncedTvApps;
+    saveState();
     renderAppsRibbon();
     renderAppsGrid();
-    if (!silent) showToast(`${apps.length} apps sincronizadas con mía TV`);
+    if (!silent) showToast(`${syncedTvApps.length} apps instaladas sincronizadas`);
   },
-  onInputSources(sourcesMap) {
-    updateHdmiLabelsFromTv(sourcesMap);
+  onInputSources(sourcesMap, currentActive = '') {
+    const profile = getActiveProfile();
+    if (Array.isArray(sourcesMap) && sourcesMap.length) {
+      profile.hdmiSources = sourcesMap;
+      saveState();
+    }
+    if (currentActive) activeInputSource = currentActive;
+    renderHdmiStrip();
   },
   onLog(_entry, allLogs) {
     renderLogs(allLogs);
@@ -322,9 +332,10 @@ const installSheetBackdrop = document.getElementById('installSheetBackdrop');
 
 const trustCertLink = document.getElementById('trustCertLink');
 const rockerGrid = document.getElementById('rockerGrid');
-const volLevelBar = document.getElementById('volLevelBar');
+const hdmiStrip = document.getElementById('hdmiStrip');
 const appsRibbon = document.getElementById('appsRibbon');
 const appsGrid = document.getElementById('appsGrid');
+const appsSubtitle = document.getElementById('appsSubtitle');
 const appSearchInput = document.getElementById('appSearchInput');
 const logConsole = document.getElementById('logConsole');
 const viewsContainer = document.getElementById('viewsContainer');
@@ -553,59 +564,75 @@ layoutBtns.forEach((btn) => {
   });
 });
 
-// ── HDMI INPUT SWITCHER ────────────────────────────────────────
-function updateHdmiLabelsFromTv(sourcesMap) {
-  if (!Array.isArray(sourcesMap)) return;
-  sourcesMap.forEach((src) => {
-    const id = src?.id;
-    const name = (src?.name || '').trim();
-    if (!id || !name) return;
-    const btn = document.querySelector(`[data-input-source="${CSS.escape(id)}"]`);
-    if (btn) {
-      btn.textContent = name.length > 9 ? `${name.slice(0, 8)}…` : name;
-      btn.dataset.inputLabel = name;
-      btn.title = `${id}: ${name}`;
-    }
-  });
+// ── HDMI INPUT SWITCHER (SIEMPRE CON NOMBRES REALES DEL TV) ────
+function getRealHdmiSources() {
+  const profile = getActiveProfile();
+  if (Array.isArray(profile.hdmiSources) && profile.hdmiSources.length) {
+    return profile.hdmiSources;
+  }
+  return HDMI_SOURCES.map((s) => ({ id: s.id, name: s.label }));
 }
 
-document.querySelectorAll('[data-input-source]').forEach((btn) => {
-  btn.addEventListener('click', async () => {
-    const sourceId = btn.dataset.inputSource;
-    const label = btn.dataset.inputLabel || sourceId;
-    feedbackPulse(true);
-    const res = await tvClient.switchInput(sourceId);
-    if (res.method === 'demo') {
-      showToast(`[Demo] ${label}`);
-    } else if (res.method === 'smartthings') {
-      showToast(`Cambiando a ${label} (directo)`);
-    } else if (res.method === 'cycle') {
-      showToast('Alternando entrada HDMI...');
-    } else if (res.method === 'local_tv') {
-      showToast('Cambiando a TV Vivo...');
-    } else if (res.method === 'local_source_picker') {
-      showToast(`Abriendo Fuentes (${label}) · Vincula SmartThings para salto directo`);
-    } else if (res.method === 'offline') {
-      showToast('Conectando con mía TV...');
-    } else {
-      showToast(label);
-    }
+function renderHdmiStrip() {
+  if (!hdmiStrip) return;
+  const sources = getRealHdmiSources();
+  hdmiStrip.innerHTML = '';
+
+  sources.forEach((src) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isActive = Boolean(activeInputSource && activeInputSource.toLowerCase() === String(src.id).toLowerCase());
+    btn.className = `hdmi-chip${isActive ? ' is-active' : ''}`;
+    btn.title = src.name !== src.id ? `${src.name} (${src.id})` : src.name;
+    btn.innerHTML = `${isActive ? '<span class="hdmi-active-dot" aria-hidden="true"></span>' : ''}<span>${escapeHtml(src.name)}</span>`;
+    btn.addEventListener('click', () => handleInputSwitch(src.id, src.name));
+    hdmiStrip.appendChild(btn);
   });
-});
+
+  const cycleBtn = document.createElement('button');
+  cycleBtn.type = 'button';
+  cycleBtn.className = 'hdmi-chip tint-cycle';
+  cycleBtn.title = 'Alternar HDMI activo';
+  cycleBtn.innerHTML = `
+    <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+    <span>Ciclar</span>
+  `;
+  cycleBtn.addEventListener('click', () => handleInputSwitch('cycle', 'Siguiente HDMI'));
+  hdmiStrip.appendChild(cycleBtn);
+}
+
+async function handleInputSwitch(sourceId, label) {
+  feedbackPulse(true);
+  const res = await tvClient.switchInput(sourceId);
+  if (res.method === 'demo') {
+    if (sourceId !== 'cycle') { activeInputSource = sourceId; renderHdmiStrip(); }
+    showToast(`[Demo] ${label}`);
+  } else if (res.method === 'smartthings') {
+    activeInputSource = sourceId;
+    renderHdmiStrip();
+    showToast(`Cambiando a ${label} (directo)`);
+  } else if (res.method === 'cycle') {
+    showToast('Alternando entrada HDMI...');
+  } else if (res.method === 'local_tv') {
+    showToast(`Cambiando a ${label}...`);
+  } else if (res.method === 'local_source_picker') {
+    showToast(`Abriendo Fuentes (${label}) · Vincula SmartThings para nombres y salto directo`);
+  } else if (res.method === 'offline') {
+    showToast('Conectando con mía TV...');
+  } else {
+    showToast(label);
+  }
+}
 
 // ── TURBO QUICK ACTIONS & HOLD FUNCTIONS ───────────────────────
 document.getElementById('volDownBurstBtn').addEventListener('click', async () => {
   feedbackPulse(true);
-  visualVolLevel = Math.max(8, visualVolLevel - 20);
-  volLevelBar.style.height = `${visualVolLevel}%`;
   showToast('Bajando volumen (−5)');
   await tvClient.sendKeyBurst('KEY_VOLDOWN', 5, 130);
 });
 
 document.getElementById('volUpBurstBtn').addEventListener('click', async () => {
   feedbackPulse(true);
-  visualVolLevel = Math.min(100, visualVolLevel + 20);
-  volLevelBar.style.height = `${visualVolLevel}%`;
   showToast('Subiendo volumen (+5)');
   await tvClient.sendKeyBurst('KEY_VOLUP', 5, 130);
 });
@@ -637,7 +664,7 @@ function lightClickwheelAt(clientX, clientY) {
   wheelGlowTimer = setTimeout(() => wheelGlow.classList.remove('lit'), 260);
 }
 
-async function triggerKey(keyCode, label, strong = false, levelHint = null) {
+async function triggerKey(keyCode, label, strong = false) {
   feedbackPulse(strong);
   const res = await tvClient.sendKey(keyCode, 'Click');
   if (keyCode === 'KEY_POWER' && res && res.reason === 'needs_smartthings_wake') {
@@ -649,13 +676,6 @@ async function triggerKey(keyCode, label, strong = false, levelHint = null) {
     showToast('⚡ Encendiendo mía TV...');
     return;
   }
-  if (levelHint === 'vol-up') {
-    visualVolLevel = Math.min(100, visualVolLevel + 6);
-    volLevelBar.style.height = `${visualVolLevel}%`;
-  } else if (levelHint === 'vol-down') {
-    visualVolLevel = Math.max(8, visualVolLevel - 6);
-    volLevelBar.style.height = `${visualVolLevel}%`;
-  }
   showToast(label || keyCode.replace('KEY_', ''));
 }
 
@@ -664,12 +684,11 @@ function bindRemoteButtons() {
     const keyCode = btn.dataset.key;
     const label = btn.dataset.label || keyCode;
     const allowRepeat = btn.dataset.repeat === 'true';
-    const levelHint = btn.dataset.level || null;
     const isPower = keyCode === 'KEY_POWER';
     const isWheelBtn = btn.classList.contains('wheel-dir');
 
     if (!allowRepeat) {
-      btn.addEventListener('click', () => triggerKey(keyCode, label, isPower, levelHint));
+      btn.addEventListener('click', () => triggerKey(keyCode, label, isPower));
       return;
     }
 
@@ -688,9 +707,9 @@ function bindRemoteButtons() {
       firedOnPointer = true;
       btn.classList.add('pressed');
       if (isWheelBtn) lightClickwheelAt(e.clientX, e.clientY);
-      triggerKey(keyCode, label, false, levelHint);
+      triggerKey(keyCode, label, false);
       repeatTimeout = setTimeout(() => {
-        repeatInterval = setInterval(() => triggerKey(keyCode, label, false, levelHint), 160);
+        repeatInterval = setInterval(() => triggerKey(keyCode, label, false), 160);
       }, 330);
     });
 
@@ -700,7 +719,7 @@ function bindRemoteButtons() {
 
     btn.addEventListener('click', () => {
       if (firedOnPointer) { firedOnPointer = false; return; }
-      triggerKey(keyCode, label, false, levelHint);
+      triggerKey(keyCode, label, false);
     });
   });
 }
@@ -857,55 +876,67 @@ const mouseSurface = document.getElementById('mouseSurface');
   document.getElementById('mouseRightBtn').addEventListener('click', () => { feedbackPulse(false); tvClient.mouseClick('RightClick'); showToast('Clic Derecho'); });
 })();
 
-// ── APPS LIBRARY CON LOGOS OFICIALES SVG & CATEGORÍAS ──────────
+// ── APPS LIBRARY: SOLO APPS INSTALADAS EN MÍA TV ───────────────
 function normalizeAppName(name) {
   return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-function getCombinedApps() {
-  const catalog = VERIFIED_APPS.map((a) => ({ ...a, altIds: [...(a.altIds || [])] }));
-  const extras = [];
+function getInstalledApps() {
+  // Si ya sincronizamos con mía TV, mostramos ÚNICAMENTE las apps reportadas como instaladas por el TV
+  if (Array.isArray(syncedTvApps) && syncedTvApps.length > 0) {
+    const seen = new Set();
+    const installed = [];
 
-  syncedTvApps.forEach((raw) => {
-    const id = String(raw.appId || '').trim();
-    if (!id) return;
-    const rawNorm = normalizeAppName(raw.name);
-    const resolvedAction = raw.app_type === 4 ? 'NATIVE_LAUNCH' : 'DEEP_LINK';
+    syncedTvApps.forEach((raw) => {
+      const id = String(raw.appId || '').trim();
+      if (!id || seen.has(id)) return;
+      seen.add(id);
 
-    const match = catalog.find((c) => {
-      if (c.appId === id || c.altIds.includes(id)) return true;
-      if (!rawNorm) return false;
-      const cNorm = normalizeAppName(c.name);
-      return cNorm === rawNorm || (cNorm === 'max' && rawNorm === 'hbomax') || (cNorm === 'primevideo' && rawNorm.includes('primevideo'));
+      const rawNorm = normalizeAppName(raw.name);
+      const resolvedAction = raw.app_type === 4 ? 'NATIVE_LAUNCH' : 'DEEP_LINK';
+      const catalogMatch = VERIFIED_APPS.find((c) => {
+        if (c.appId === id || (c.altIds || []).includes(id)) return true;
+        if (!rawNorm) return false;
+        const cNorm = normalizeAppName(c.name);
+        return cNorm === rawNorm || (cNorm === 'max' && rawNorm === 'hbomax') || (cNorm === 'primevideo' && rawNorm.includes('primevideo'));
+      });
+
+      if (catalogMatch) {
+        const altIds = [...(catalogMatch.altIds || [])];
+        if (catalogMatch.appId !== id && !altIds.includes(catalogMatch.appId)) altIds.unshift(catalogMatch.appId);
+        installed.push({
+          ...catalogMatch,
+          appId: id,
+          altIds,
+          name: raw.name || catalogMatch.name,
+          version: raw.version || catalogMatch.version || '',
+          verified: true,
+          actionType: resolvedAction
+        });
+      } else {
+        installed.push({
+          appId: id,
+          altIds: [],
+          name: raw.name || id,
+          shortName: (raw.name || id).slice(0, 10),
+          version: raw.version || '',
+          verified: true,
+          pinned: false,
+          category: 'other',
+          actionType: resolvedAction,
+          color: '#007AFF',
+          color2: '#5856D6',
+          badge: (raw.name || 'APP').slice(0, 3).toUpperCase()
+        });
+      }
     });
 
-    if (match) {
-      if (match.appId !== id) {
-        if (!match.altIds.includes(match.appId)) match.altIds.unshift(match.appId);
-        match.appId = id;
-      }
-      match.verified = true;
-      match.actionType = resolvedAction;
-      if (raw.name) match.name = raw.name;
-    } else {
-      extras.push({
-        appId: id,
-        altIds: [],
-        name: raw.name || id,
-        shortName: (raw.name || id).slice(0, 10),
-        version: '',
-        verified: true,
-        pinned: false,
-        category: 'other',
-        actionType: resolvedAction,
-        color: '#007AFF',
-        color2: '#5856D6',
-        badge: (raw.name || 'APP').slice(0, 3).toUpperCase()
-      });
-    }
-  });
+    // Ordenar primero las favoritas conocidas (Netflix, YouTube, Prime, Disney+, Max, Spotify) y luego el resto instaladas
+    return installed.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+  }
 
-  return [...catalog, ...extras].sort((a, b) => Number(b.verified) - Number(a.verified));
+  // Antes de la primera sincronización: SOLO las apps verificadas como instaladas en mía TV (cero catálogo no instalado)
+  return VERIFIED_APPS.filter((a) => a.verified).map((a) => ({ ...a, altIds: [...(a.altIds || [])] }));
 }
 
 async function openTvApp(app) {
@@ -916,9 +947,9 @@ async function openTvApp(app) {
 
 function renderAppsRibbon() {
   if (!appsRibbon) return;
-  const pinnedApps = getCombinedApps().filter((a) => a.pinned);
+  const installed = getInstalledApps().slice(0, 8);
   appsRibbon.innerHTML = '';
-  pinnedApps.forEach((app) => {
+  installed.forEach((app) => {
     const brand = getAppBrand(app);
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -941,15 +972,40 @@ function matchesAppCategory(app, cat) {
   return app.category !== 'streaming' && app.category !== 'music';
 }
 
+function syncCategoryPillsVisibility(allInstalled) {
+  const pills = document.querySelectorAll('[data-app-cat]');
+  let visibleCount = 0;
+  pills.forEach((pill) => {
+    const cat = pill.dataset.appCat;
+    const count = cat === 'all' ? allInstalled.length : allInstalled.filter((a) => matchesAppCategory(a, cat)).length;
+    const shouldShow = cat === 'all' || count > 0;
+    pill.classList.toggle('hidden', !shouldShow);
+    if (shouldShow) visibleCount++;
+    if (!shouldShow && activeAppCategory === cat) {
+      activeAppCategory = 'all';
+    }
+  });
+  const wrap = document.getElementById('appCatPills');
+  if (wrap) wrap.classList.toggle('hidden', visibleCount <= 2);
+  pills.forEach((p) => p.classList.toggle('active', p.dataset.appCat === activeAppCategory));
+}
+
 function renderAppsGrid() {
+  const allInstalled = getInstalledApps();
+  syncCategoryPillsVisibility(allInstalled);
+
+  if (appsSubtitle) {
+    appsSubtitle.textContent = `${allInstalled.length} apps instaladas en mía TV`;
+  }
+
   const q = (appSearchInput.value || '').trim().toLowerCase();
-  const list = getCombinedApps().filter((app) => {
+  const list = allInstalled.filter((app) => {
     const matchText = !q || app.name.toLowerCase().includes(q) || app.appId.toLowerCase().includes(q);
     return matchText && matchesAppCategory(app, activeAppCategory);
   });
   appsGrid.innerHTML = '';
   if (!list.length) {
-    appsGrid.innerHTML = '<p class="ios-card-sub">No se encontraron aplicaciones.</p>';
+    appsGrid.innerHTML = '<p class="ios-card-sub">No hay apps instaladas que coincidan con esa búsqueda.</p>';
     return;
   }
   list.forEach((app) => {
@@ -963,8 +1019,7 @@ function renderAppsGrid() {
       <span class="app-info">
         <span class="app-title">${escapeHtml(app.name)}</span>
         <span class="app-sub">
-          ${app.verified ? '<span class="verified-dot"></span>Vinculada' : 'Catálogo Tizen'}
-          ${app.version ? `· v${escapeHtml(app.version.split('.')[0])}` : ''}
+          <span class="verified-dot"></span>Instalada${app.version ? ` · v${escapeHtml(app.version.split('.')[0])}` : ''}
         </span>
       </span>
     `;
@@ -1139,8 +1194,11 @@ function renderSettingsForm() {
   syncTransportUI();
 }
 function applyActiveProfile(shouldConnect = false) {
-  const p = getActiveProfile(); tvClient.setProfile(p);
-  renderProfiles(); renderSettingsForm(); renderConnectionState(tvClient.state, tvClient.lastError);
+  const p = getActiveProfile();
+  syncedTvApps = Array.isArray(p.installedApps) ? p.installedApps : [];
+  tvClient.setProfile(p);
+  renderProfiles(); renderSettingsForm(); renderHdmiStrip(); renderAppsRibbon(); renderAppsGrid();
+  renderConnectionState(tvClient.state, tvClient.lastError);
   if (shouldConnect && !appState.prefs.demoMode) tvClient.connect();
 }
 
@@ -1253,16 +1311,19 @@ window.addEventListener('keydown', (e) => {
     ArrowUp: ['KEY_UP', 'Arriba'], ArrowDown: ['KEY_DOWN', 'Abajo'],
     ArrowLeft: ['KEY_LEFT', 'Izquierda'], ArrowRight: ['KEY_RIGHT', 'Derecha'],
     Enter: ['KEY_ENTER', 'OK'], Backspace: ['KEY_RETURN', 'Atrás'], Escape: ['KEY_EXIT', 'Salir'],
-    '+': ['KEY_VOLUP', 'Volumen +', 'vol-up'], '=': ['KEY_VOLUP', 'Volumen +', 'vol-up'],
-    '-': ['KEY_VOLDOWN', 'Volumen −', 'vol-down'], m: ['KEY_MUTE', 'Silenciar'], M: ['KEY_MUTE', 'Silenciar'],
+    '+': ['KEY_VOLUP', 'Volumen +'], '=': ['KEY_VOLUP', 'Volumen +'],
+    '-': ['KEY_VOLDOWN', 'Volumen −'], m: ['KEY_MUTE', 'Silenciar'], M: ['KEY_MUTE', 'Silenciar'],
     h: ['KEY_HOME', 'Inicio'], H: ['KEY_HOME', 'Inicio']
   };
-  if (map[e.key]) { e.preventDefault(); triggerKey(map[e.key][0], map[e.key][1], false, map[e.key][2] || null); }
+  if (map[e.key]) { e.preventDefault(); triggerKey(map[e.key][0], map[e.key][1], false); }
 });
 
 function resumeEternalConnection() {
   if (appState.prefs.demoMode) return;
   const p = getActiveProfile();
+  if (p.smartThingsPat) {
+    tvClient.refreshSmartThingsMetadata().catch(() => {});
+  }
   if (tvClient.state !== 'connected' && tvClient.state !== 'connecting' && tvClient.state !== 'pairing') {
     if (p.pairedForever || p.token || p.smartThingsPat) {
       tvClient.connect(true);

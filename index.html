@@ -139,17 +139,8 @@
             </button>
           </div>
 
-          <!-- SELECTOR HDMI SIEMPRE ACCESIBLE -->
-          <div class="hdmi-strip" id="hdmiStrip" aria-label="Selector de entradas HDMI">
-            <button class="hdmi-chip" data-input-source="HDMI1" data-input-label="HDMI 1" type="button">HDMI 1</button>
-            <button class="hdmi-chip" data-input-source="HDMI2" data-input-label="HDMI 2" type="button">HDMI 2</button>
-            <button class="hdmi-chip" data-input-source="HDMI3" data-input-label="HDMI 3" type="button">HDMI 3</button>
-            <button class="hdmi-chip" data-input-source="digitalTv" data-input-label="TV Vivo" type="button">TV Vivo</button>
-            <button class="hdmi-chip tint-cycle" data-input-source="cycle" data-input-label="Siguiente HDMI" type="button" title="Alternar HDMI activo">
-              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-              <span>Ciclar</span>
-            </button>
-          </div>
+          <!-- SELECTOR HDMI SIEMPRE CON NOMBRES REALES DE MÍA TV -->
+          <div class="hdmi-strip" id="hdmiStrip" aria-label="Selector de entradas HDMI"></div>
 
           <!-- PAD MODE SEGMENTED CONTROL -->
           <div class="ios-segmented" id="padSegmented" role="tablist" aria-label="Modo de navegación">
@@ -234,12 +225,11 @@
           <!-- VOLUME / CENTER / CHANNEL ROCKERS -->
           <div class="cc-grid" id="rockerGrid">
             <div class="cc-capsule" id="volRocker">
-              <div class="cc-level-bar" id="volLevelBar" style="height: 55%"></div>
-              <button class="cc-btn" data-key="KEY_VOLUP" data-repeat="true" data-label="Volumen +" data-level="vol-up" type="button" aria-label="Subir volumen">
+              <button class="cc-btn" data-key="KEY_VOLUP" data-repeat="true" data-label="Volumen +" type="button" aria-label="Subir volumen">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
               </button>
               <div class="cc-icon-label"><span>VOL</span></div>
-              <button class="cc-btn" data-key="KEY_VOLDOWN" data-repeat="true" data-label="Volumen −" data-level="vol-down" type="button" aria-label="Bajar volumen">
+              <button class="cc-btn" data-key="KEY_VOLDOWN" data-repeat="true" data-label="Volumen −" type="button" aria-label="Bajar volumen">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
               </button>
             </div>
@@ -346,7 +336,7 @@
           <div class="ios-page-title">
             <div>
               <h1>Apps</h1>
-              <p>Logos oficiales · Lanzamiento WSS + REST</p>
+              <p id="appsSubtitle">Solo apps instaladas en mía TV</p>
             </div>
             <button class="ios-pill-cta" id="syncAppsBtn" type="button">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>

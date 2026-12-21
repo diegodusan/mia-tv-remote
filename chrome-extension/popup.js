@@ -1,4 +1,4 @@
-import { DEFAULT_MIA_TV, VERIFIED_APPS, SamsungTVClient } from './tv-client.js';
+import { DEFAULT_MIA_TV, HDMI_SOURCES, VERIFIED_APPS, SamsungTVClient } from './tv-client.js';
 import { getAppBrand } from './app-logos.js';
 
 const STORAGE_KEY = 'mia_tv_chrome_ext_v2';
@@ -47,7 +47,7 @@ function saveState(state) {
 
 let state = { profile: { ...DEFAULT_MIA_TV }, theme: 'dark', demoMode: false };
 let syncedApps = [];
-let volLevel = 55;
+let activeInputSource = '';
 let toastTimer = null;
 let pulseTimer = null;
 
@@ -57,9 +57,10 @@ const tvNameEl = document.getElementById('extTvName');
 const tvMetaEl = document.getElementById('extTvMeta');
 const connectBtn = document.getElementById('extConnectBtn');
 const toastEl = document.getElementById('extToast');
-const volFill = document.getElementById('extVolFill');
+const hdmiStripEl = document.getElementById('extHdmiStrip');
 const ribbonEl = document.getElementById('extAppsRibbon');
 const appsGridEl = document.getElementById('extAppsGrid');
+const appsSubEl = document.getElementById('extAppsSub');
 const appSearchEl = document.getElementById('extAppSearch');
 const consoleEl = document.getElementById('extConsole');
 const themeBtn = document.getElementById('extThemeBtn');
@@ -113,19 +114,19 @@ const tvClient = new SamsungTVClient({
     saveState(state);
   },
   onInstalledApps(apps, silent) {
-    syncedApps = apps;
+    syncedApps = Array.isArray(apps) ? apps : [];
+    state.profile.installedApps = syncedApps;
+    saveState(state);
     renderApps();
-    if (!silent) showToast(`${apps.length} apps sincronizadas`);
+    if (!silent) showToast(`${syncedApps.length} apps instaladas`);
   },
-  onInputSources(sourcesMap) {
-    if (!Array.isArray(sourcesMap)) return;
-    sourcesMap.forEach((s) => {
-      const btn = document.querySelector(`[data-input-source="${CSS.escape(s.id || '')}"]`);
-      if (btn && s.name) {
-        btn.textContent = s.name.length > 8 ? `${s.name.slice(0, 7)}…` : s.name;
-        btn.dataset.inputLabel = s.name;
-      }
-    });
+  onInputSources(sourcesMap, currentActive = '') {
+    if (Array.isArray(sourcesMap) && sourcesMap.length) {
+      state.profile.hdmiSources = sourcesMap;
+      saveState(state);
+    }
+    if (currentActive) activeInputSource = currentActive;
+    renderHdmiStrip();
   },
   onLog(_e, logs) {
     if (!logs || !logs.length) {
@@ -142,35 +143,36 @@ function esc(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-function getCombinedApps() {
-  const catalog = VERIFIED_APPS.map((a) => ({ ...a, altIds: [...(a.altIds || [])] }));
-  const extras = [];
-  syncedApps.forEach((raw) => {
-    const id = String(raw.appId || '').trim();
-    if (!id) return;
-    const norm = String(raw.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const actionType = raw.app_type === 4 ? 'NATIVE_LAUNCH' : 'DEEP_LINK';
-    const match = catalog.find((c) => {
-      if (c.appId === id || c.altIds.includes(id)) return true;
-      const cn = c.name.toLowerCase().replace(/[^a-z0-9]/g, '');
-      return norm && (cn === norm || (cn === 'max' && norm === 'hbomax'));
-    });
-    if (match) {
-      if (match.appId !== id) {
-        if (!match.altIds.includes(match.appId)) match.altIds.unshift(match.appId);
-        match.appId = id;
-      }
-      match.verified = true;
-      match.actionType = actionType;
-    } else {
-      extras.push({
-        appId: id, altIds: [], name: raw.name || id, shortName: (raw.name || id).slice(0, 9),
-        verified: true, pinned: false, actionType, color: '#007AFF', color2: '#5856D6',
-        badge: (raw.name || 'APP').slice(0, 3).toUpperCase()
+function getInstalledApps() {
+  if (Array.isArray(syncedApps) && syncedApps.length > 0) {
+    const seen = new Set();
+    const installed = [];
+    syncedApps.forEach((raw) => {
+      const id = String(raw.appId || '').trim();
+      if (!id || seen.has(id)) return;
+      seen.add(id);
+      const norm = String(raw.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const actionType = raw.app_type === 4 ? 'NATIVE_LAUNCH' : 'DEEP_LINK';
+      const match = VERIFIED_APPS.find((c) => {
+        if (c.appId === id || (c.altIds || []).includes(id)) return true;
+        const cn = c.name.toLowerCase().replace(/[^a-z0-9]/g, '');
+        return norm && (cn === norm || (cn === 'max' && norm === 'hbomax') || (cn === 'primevideo' && norm.includes('primevideo')));
       });
-    }
-  });
-  return [...catalog, ...extras].sort((a, b) => Number(b.verified) - Number(a.verified));
+      if (match) {
+        const altIds = [...(match.altIds || [])];
+        if (match.appId !== id && !altIds.includes(match.appId)) altIds.unshift(match.appId);
+        installed.push({ ...match, appId: id, altIds, name: raw.name || match.name, verified: true, actionType });
+      } else {
+        installed.push({
+          appId: id, altIds: [], name: raw.name || id, shortName: (raw.name || id).slice(0, 9),
+          verified: true, pinned: false, actionType, color: '#007AFF', color2: '#5856D6',
+          badge: (raw.name || 'APP').slice(0, 3).toUpperCase()
+        });
+      }
+    });
+    return installed.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+  }
+  return VERIFIED_APPS.filter((a) => a.verified).map((a) => ({ ...a, altIds: [...(a.altIds || [])] }));
 }
 
 async function launchTvApp(app) {
@@ -179,9 +181,11 @@ async function launchTvApp(app) {
 }
 
 function renderApps() {
-  const all = getCombinedApps();
+  const all = getInstalledApps();
+  if (appsSubEl) appsSubEl.textContent = `${all.length} apps instaladas en mía TV`;
+
   ribbonEl.innerHTML = '';
-  all.filter((a) => a.pinned).forEach((app) => {
+  all.slice(0, 8).forEach((app) => {
     const brand = getAppBrand(app);
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -203,11 +207,52 @@ function renderApps() {
       <span class="ext-app-squircle" style="background:${brand.bg}">${brand.svg}</span>
       <span class="ext-app-meta">
         <strong>${esc(app.name)}</strong>
-        <small>${app.verified ? '<span class="ext-vdot"></span>Vinculada' : 'Tizen'}</small>
+        <small><span class="ext-vdot"></span>Instalada</small>
       </span>`;
     btn.addEventListener('click', () => launchTvApp(app));
     appsGridEl.appendChild(btn);
   });
+}
+
+function renderHdmiStrip() {
+  if (!hdmiStripEl) return;
+  const sources = Array.isArray(state.profile.hdmiSources) && state.profile.hdmiSources.length
+    ? state.profile.hdmiSources
+    : HDMI_SOURCES.map((s) => ({ id: s.id, name: s.label }));
+
+  hdmiStripEl.innerHTML = '';
+  sources.forEach((src) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    const isActive = Boolean(activeInputSource && activeInputSource.toLowerCase() === String(src.id).toLowerCase());
+    btn.className = `ext-hdmi-btn${isActive ? ' is-active' : ''}`;
+    btn.title = src.name !== src.id ? `${src.name} (${src.id})` : src.name;
+    btn.innerHTML = `${isActive ? '<span class="ext-hdmi-dot"></span>' : ''}${esc(src.name)}`;
+    btn.addEventListener('click', () => handleHdmiClick(src.id, src.name));
+    hdmiStripEl.appendChild(btn);
+  });
+
+  const cycleBtn = document.createElement('button');
+  cycleBtn.type = 'button';
+  cycleBtn.className = 'ext-hdmi-btn tint';
+  cycleBtn.textContent = 'Ciclar';
+  cycleBtn.title = 'Alternar HDMI';
+  cycleBtn.addEventListener('click', () => handleHdmiClick('cycle', 'Ciclar HDMI'));
+  hdmiStripEl.appendChild(cycleBtn);
+}
+
+async function handleHdmiClick(id, label) {
+  const res = await tvClient.switchInput(id);
+  if (res.method === 'smartthings') {
+    activeInputSource = id;
+    renderHdmiStrip();
+    showToast(`${label} (directo)`);
+  } else if (res.method === 'cycle') showToast('Alternando HDMI...');
+  else if (res.method === 'local_source_picker') showToast(`Fuentes (${label})`);
+  else if (res.method === 'demo') {
+    if (id !== 'cycle') { activeInputSource = id; renderHdmiStrip(); }
+    showToast(`[Demo] ${label}`);
+  } else showToast(label);
 }
 
 // TABS
@@ -226,24 +271,21 @@ function switchTab(target, idx) {
 tabs.forEach((t) => t.addEventListener('click', () => switchTab(t.dataset.target, Number(t.dataset.index))));
 
 // KEYS
-async function triggerKey(keyCode, label, levelHint) {
+async function triggerKey(keyCode, label) {
   const res = await tvClient.sendKey(keyCode, 'Click');
   if (keyCode === 'KEY_POWER' && res?.reason === 'needs_smartthings_wake') {
     showToast('Agrega Token SmartThings en Ajustes para encender desde Standby');
     switchTab('settings', 3);
     return;
   }
-  if (levelHint === 'vol-up') { volLevel = Math.min(100, volLevel + 7); volFill.style.height = `${volLevel}%`; }
-  if (levelHint === 'vol-down') { volLevel = Math.max(8, volLevel - 7); volFill.style.height = `${volLevel}%`; }
   showToast(label || keyCode.replace('KEY_', ''));
 }
 
 document.querySelectorAll('[data-key]').forEach((btn) => {
   const key = btn.dataset.key;
   const label = btn.dataset.label || key;
-  const level = btn.dataset.level || null;
   if (btn.dataset.repeat !== 'true') {
-    btn.addEventListener('click', () => triggerKey(key, label, level));
+    btn.addEventListener('click', () => triggerKey(key, label));
     return;
   }
   let t1 = null, t2 = null, usedPtr = false;
@@ -251,27 +293,13 @@ document.querySelectorAll('[data-key]').forEach((btn) => {
   btn.addEventListener('pointerdown', (e) => {
     if (e.button && e.button !== 0) return;
     usedPtr = true;
-    triggerKey(key, label, level);
-    t1 = setTimeout(() => { t2 = setInterval(() => triggerKey(key, label, level), 160); }, 320);
+    triggerKey(key, label);
+    t1 = setTimeout(() => { t2 = setInterval(() => triggerKey(key, label), 160); }, 320);
   });
   btn.addEventListener('pointerup', stop);
   btn.addEventListener('pointerleave', stop);
   btn.addEventListener('pointercancel', stop);
-  btn.addEventListener('click', () => { if (usedPtr) { usedPtr = false; return; } triggerKey(key, label, level); });
-});
-
-// HDMI
-document.querySelectorAll('[data-input-source]').forEach((btn) => {
-  btn.addEventListener('click', async () => {
-    const id = btn.dataset.inputSource;
-    const label = btn.dataset.inputLabel || id;
-    const res = await tvClient.switchInput(id);
-    if (res.method === 'smartthings') showToast(`${label} (directo)`);
-    else if (res.method === 'cycle') showToast('Alternando HDMI...');
-    else if (res.method === 'local_source_picker') showToast(`Fuentes (${label})`);
-    else if (res.method === 'demo') showToast(`[Demo] ${label}`);
-    else showToast(label);
-  });
+  btn.addEventListener('click', () => { if (usedPtr) { usedPtr = false; return; } triggerKey(key, label); });
 });
 
 document.getElementById('extCloseAppBtn').addEventListener('click', async () => {
@@ -368,20 +396,22 @@ window.addEventListener('keydown', (e) => {
     ArrowUp: ['KEY_UP', 'Arriba'], ArrowDown: ['KEY_DOWN', 'Abajo'],
     ArrowLeft: ['KEY_LEFT', 'Izquierda'], ArrowRight: ['KEY_RIGHT', 'Derecha'],
     Enter: ['KEY_ENTER', 'OK'], Backspace: ['KEY_RETURN', 'Atrás'], Escape: ['KEY_EXIT', 'Salir'],
-    '+': ['KEY_VOLUP', 'Volumen +', 'vol-up'], '=': ['KEY_VOLUP', 'Volumen +', 'vol-up'],
-    '-': ['KEY_VOLDOWN', 'Volumen −', 'vol-down'], m: ['KEY_MUTE', 'Silenciar'], M: ['KEY_MUTE', 'Silenciar'],
+    '+': ['KEY_VOLUP', 'Volumen +'], '=': ['KEY_VOLUP', 'Volumen +'],
+    '-': ['KEY_VOLDOWN', 'Volumen −'], m: ['KEY_MUTE', 'Silenciar'], M: ['KEY_MUTE', 'Silenciar'],
     h: ['KEY_HOME', 'Inicio'], H: ['KEY_HOME', 'Inicio']
   };
-  if (map[e.key]) { e.preventDefault(); triggerKey(map[e.key][0], map[e.key][1], map[e.key][2]); }
+  if (map[e.key]) { e.preventDefault(); triggerKey(map[e.key][0], map[e.key][1]); }
 });
 
 // INIT
 (async () => {
   state = await loadState();
+  syncedApps = Array.isArray(state.profile.installedApps) ? state.profile.installedApps : [];
   applyTheme(state.theme);
   prefDemo.checked = Boolean(state.demoMode);
   syncSettingsForm();
   tvClient.setProfile(state.profile);
+  renderHdmiStrip();
   renderApps();
   if (state.demoMode) tvClient.setDemoMode(true);
   else tvClient.connect(true);

@@ -45,6 +45,7 @@ export const DEFAULT_MIA_TV = {
   pairedForever: false,
   smartThingsPat: '',
   smartThingsDeviceId: '',
+  hdmiSources: [],
   capabilities: {
     tokenAuth: true,
     touchPad: true,
@@ -354,6 +355,7 @@ export class SamsungTVClient {
     this.maxLogs = 120;
     this.installedApps = [];
     this.inputSourcesMap = [];
+    this.activeInputSource = '';
     this.lastLaunchContext = null;
     this.callbacks = callbacks;
     this.lastPowerState = 'on';
@@ -481,11 +483,39 @@ export class SamsungTVClient {
       const sw = main?.switch?.switch?.value;
       if (sw) this.lastPowerState = sw;
 
-      // Detectar nombres reales de entradas HDMI configurados en mía TV
-      const mapVal = main?.['samsungvd.mediaInputSource']?.supportedInputSourcesMap?.value;
+      // Detectar nombres reales de entradas HDMI configurados en mía TV + entrada activa actual
+      const vdInput = main?.['samsungvd.mediaInputSource'] || {};
+      const stdInput = main?.mediaInputSource || {};
+      const activeSource = vdInput?.inputSource?.value || stdInput?.inputSource?.value || '';
+      if (activeSource) this.activeInputSource = activeSource;
+
+      let sourcesList = [];
+      const mapVal = vdInput?.supportedInputSourcesMap?.value;
       if (Array.isArray(mapVal) && mapVal.length) {
-        this.inputSourcesMap = mapVal;
-        if (this.callbacks.onInputSources) this.callbacks.onInputSources(mapVal);
+        sourcesList = mapVal
+          .filter((item) => item && item.id)
+          .map((item) => ({
+            id: String(item.id),
+            name: String(item.name || item.id).trim()
+          }));
+      } else {
+        const rawSupported = vdInput?.supportedInputSources?.value || stdInput?.supportedInputSources?.value;
+        if (Array.isArray(rawSupported) && rawSupported.length) {
+          sourcesList = rawSupported.map((id) => ({
+            id: String(id),
+            name: id === 'digitalTv' ? 'TV Vivo' : String(id).replace(/^HDMI(\d+)$/i, 'HDMI $1')
+          }));
+        }
+      }
+
+      if (sourcesList.length) {
+        this.inputSourcesMap = sourcesList;
+        this.profile.hdmiSources = sourcesList;
+        if (this.callbacks.onInputSources) {
+          this.callbacks.onInputSources(sourcesList, this.activeInputSource);
+        }
+      } else if (activeSource && this.callbacks.onInputSources) {
+        this.callbacks.onInputSources(this.inputSourcesMap, activeSource);
       }
       return st;
     } catch (_) {
@@ -853,7 +883,14 @@ export class SamsungTVClient {
           `INPUT ${target} (mediaInputSource)`
         );
       }
-      if (ok) return { ok: true, method: 'smartthings' };
+      if (ok) {
+        this.activeInputSource = target;
+        if (this.callbacks.onInputSources) {
+          this.callbacks.onInputSources(this.inputSourcesMap, target);
+        }
+        setTimeout(() => this.refreshSmartThingsMetadata().catch(() => {}), 1400);
+        return { ok: true, method: 'smartthings' };
+      }
     }
 
     // 2) Fallback Wi-Fi Local sin SmartThings
@@ -972,11 +1009,56 @@ export class SamsungTVClient {
     }, `MOUSE ${button}`);
   }
 
+  async probeInstalledAppsViaRest(silent = true) {
+    if (this.demoMode || this.isCloudOnly()) return [];
+    const ip = (this.profile.ip || '192.168.1.13').trim();
+    const port = Number(this.profile.port) || 8002;
+    const found = [];
+
+    await Promise.all(
+      VERIFIED_APPS.map(async (app) => {
+        const candidateIds = [app.appId, ...(app.altIds || [])];
+        for (const cid of candidateIds) {
+          try {
+            const ctrl = new AbortController();
+            const t = setTimeout(() => ctrl.abort(), 1600);
+            const res = await fetch(`https://${ip}:${port}/api/v2/applications/${encodeURIComponent(cid)}`, {
+              method: 'GET',
+              cache: 'no-store',
+              signal: ctrl.signal
+            });
+            clearTimeout(t);
+            if (res.ok) {
+              const info = await res.json().catch(() => null);
+              if (info && (info.id || info.name || info.version)) {
+                found.push({
+                  appId: String(info.id || cid),
+                  name: info.name || app.name,
+                  version: info.version || app.version || '',
+                  app_type: app.actionType === 'NATIVE_LAUNCH' ? 4 : 2
+                });
+                return;
+              }
+            }
+          } catch (_) {}
+        }
+      })
+    );
+
+    if (found.length) {
+      this.installedApps = found;
+      this._log('RX', `Apps instaladas verificadas por REST (${found.length})`);
+      if (this.callbacks.onInstalledApps) this.callbacks.onInstalledApps(found, silent);
+    }
+    return found;
+  }
+
   requestInstalledApps(silent = false) {
     if (this.demoMode || this.isCloudOnly()) {
       const simulated = VERIFIED_APPS.filter((a) => a.verified).map((a) => ({
         appId: a.appId,
         name: a.name,
+        version: a.version || '',
         app_type: a.actionType === 'NATIVE_LAUNCH' ? 4 : 2
       }));
       setTimeout(() => {
@@ -985,10 +1067,15 @@ export class SamsungTVClient {
       }, 240);
       return true;
     }
-    return this._sendRaw(
+    const sent = this._sendRaw(
       { method: 'ms.channel.emit', params: { event: 'ed.installedApp.get', to: 'host' } },
       'Sincronizar apps instaladas (ed.installedApp.get)'
     );
+    // En la extensión de Chrome (con permiso directo al TV) también verificamos por REST :8002
+    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id) {
+      this.probeInstalledAppsViaRest(silent).catch(() => {});
+    }
+    return sent;
   }
 
   _sendWsAppLaunch(appId, actionType = 'DEEP_LINK', metaTag = null) {

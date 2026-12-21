@@ -45,14 +45,8 @@
         <!-- OFFICIAL LOGO APPS RIBBON -->
         <div class="ext-apps-ribbon" id="extAppsRibbon" aria-label="Apps rápidas"></div>
 
-        <!-- HDMI DIRECT STRIP -->
-        <div class="ext-hdmi-strip" aria-label="Entradas HDMI">
-          <button class="ext-hdmi-btn" data-input-source="HDMI1" data-input-label="HDMI 1" type="button">HDMI 1</button>
-          <button class="ext-hdmi-btn" data-input-source="HDMI2" data-input-label="HDMI 2" type="button">HDMI 2</button>
-          <button class="ext-hdmi-btn" data-input-source="HDMI3" data-input-label="HDMI 3" type="button">HDMI 3</button>
-          <button class="ext-hdmi-btn" data-input-source="digitalTv" data-input-label="TV Vivo" type="button">TV</button>
-          <button class="ext-hdmi-btn tint" data-input-source="cycle" data-input-label="Ciclar HDMI" type="button" title="Alternar HDMI">Ciclar</button>
-        </div>
+        <!-- HDMI DIRECT STRIP (NOMBRES REALES DE MÍA TV) -->
+        <div class="ext-hdmi-strip" id="extHdmiStrip" aria-label="Entradas HDMI"></div>
 
         <!-- QUICK ROW -->
         <div class="ext-quick-row">
@@ -116,12 +110,11 @@
         <!-- ROCKERS + CENTER -->
         <div class="ext-cc-grid">
           <div class="ext-capsule">
-            <div class="ext-vol-fill" id="extVolFill" style="height: 55%"></div>
-            <button class="ext-cap-btn" data-key="KEY_VOLUP" data-repeat="true" data-label="Volumen +" data-level="vol-up" type="button" aria-label="Subir volumen">
+            <button class="ext-cap-btn" data-key="KEY_VOLUP" data-repeat="true" data-label="Volumen +" type="button" aria-label="Subir volumen">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
             <span class="ext-cap-lbl">VOL</span>
-            <button class="ext-cap-btn" data-key="KEY_VOLDOWN" data-repeat="true" data-label="Volumen −" data-level="vol-down" type="button" aria-label="Bajar volumen">
+            <button class="ext-cap-btn" data-key="KEY_VOLDOWN" data-repeat="true" data-label="Volumen −" type="button" aria-label="Bajar volumen">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/></svg>
             </button>
           </div>
@@ -181,7 +174,7 @@
         <div class="ext-row-between">
           <div>
             <h2>Apps de mía TV</h2>
-            <p class="ext-sub">Lanzamiento directo WSS + REST</p>
+            <p class="ext-sub" id="extAppsSub">Solo apps instaladas en mía TV</p>
           </div>
           <button class="ext-pill-btn" id="extSyncAppsBtn" type="button">Sincronizar</button>
         </div>
