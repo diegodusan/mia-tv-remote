@@ -239,6 +239,14 @@ button, a { font-family: inherit; color: inherit; text-decoration: none; }
   }
 }
 
+/* Cuando la extensión ya está instalada en Chrome, ocultamos toda oferta de instalación en PC */
+html.has-mia-ext #desktopInstallCard,
+html.has-mia-ext #chromeMiniBanner,
+html.has-mia-ext #settingsChromeBlock,
+html.has-mia-ext.is-desktop #headerInstallBtn {
+  display: none !important;
+}
+
 .companion-card {
   border-radius: 30px;
   border: 1px solid var(--border-crisp);

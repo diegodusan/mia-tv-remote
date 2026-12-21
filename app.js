@@ -111,7 +111,34 @@ function getActiveProfile() {
   return appState.profiles.find((p) => p.id === appState.activeProfileId) || appState.profiles[0];
 }
 
-// ── DESKTOP DETECTION FOR CHROME EXTENSION DOWNLOAD ────────────
+// ── DESKTOP DETECTION & EXTENSION-INSTALLED CHECK ──────────────
+function isStandalone() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function isChromeExtensionInstalled() {
+  return (
+    document.documentElement.dataset.miaExtInstalled === 'true' ||
+    document.documentElement.classList.contains('has-mia-ext')
+  );
+}
+
+function syncExtensionInstalledUI() {
+  const installed = isChromeExtensionInstalled();
+  const isDesk = document.documentElement.classList.contains('is-desktop');
+  const shouldShowDesktopInstall = isDesk && !installed && !isStandalone();
+
+  const miniBanner = document.getElementById('chromeMiniBanner');
+  const settingsChrome = document.getElementById('settingsChromeBlock');
+  const desktopInstallCard = document.getElementById('desktopInstallCard');
+  const headerInstallBtn = document.getElementById('headerInstallBtn');
+
+  if (miniBanner) miniBanner.classList.toggle('hidden', !shouldShowDesktopInstall);
+  if (settingsChrome) settingsChrome.classList.toggle('hidden', !shouldShowDesktopInstall);
+  if (desktopInstallCard) desktopInstallCard.classList.toggle('hidden', !shouldShowDesktopInstall);
+  if (headerInstallBtn && isDesk && installed) headerInstallBtn.classList.add('hidden');
+}
+
 function detectDesktopEnvironment() {
   const ua = navigator.userAgent || '';
   const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
@@ -120,13 +147,11 @@ function detectDesktopEnvironment() {
   const isDesktop = !isMobileUa && (finePointer || wideEnough);
 
   document.documentElement.classList.toggle('is-desktop', isDesktop);
-  const miniBanner = document.getElementById('chromeMiniBanner');
-  const settingsChrome = document.getElementById('settingsChromeBlock');
-  if (miniBanner) miniBanner.classList.toggle('hidden', !isDesktop);
-  if (settingsChrome) settingsChrome.classList.toggle('hidden', !isDesktop);
+  syncExtensionInstalledUI();
 }
 detectDesktopEnvironment();
 window.addEventListener('resize', detectDesktopEnvironment);
+window.addEventListener('mia-ext-detected', syncExtensionInstalledUI);
 
 // ── TAPTIC + CRYSTAL CLICK ─────────────────────────────────────
 function feedbackPulse(strong = false) {
@@ -342,9 +367,6 @@ const logConsole = document.getElementById('logConsole');
 const viewsContainer = document.getElementById('viewsContainer');
 
 // ── PWA / ANDROID WEBAPK INSTALL HANDLER ───────────────────────
-const isStandalone = () =>
-  window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-
 function updateInstallUI() {
   const deskLabel = document.getElementById('desktopInstallBtnLabel');
   if (isStandalone()) {
@@ -362,6 +384,7 @@ function updateInstallUI() {
     installStatusText.textContent = 'Lista para instalar en 1 clic como App nativa en Chrome.';
     if (deskLabel) deskLabel.textContent = 'Instalar en Chrome ahora (1 clic)';
   }
+  syncExtensionInstalledUI();
 }
 
 window.addEventListener('beforeinstallprompt', (e) => {

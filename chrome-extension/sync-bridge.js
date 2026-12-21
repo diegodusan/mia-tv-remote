@@ -5,6 +5,17 @@
  * apps instaladas y Modo Noche hacia la extensión sin volver a emparejar.
  */
 (() => {
+  // Señalizar a la página web que la extensión mía TV ya está instalada y activa
+  try {
+    const version = (typeof chrome !== 'undefined' && chrome.runtime?.getManifest)
+      ? chrome.runtime.getManifest().version
+      : '2.2.1';
+    document.documentElement.dataset.miaExtInstalled = 'true';
+    document.documentElement.dataset.miaExtVersion = version;
+    document.documentElement.classList.add('has-mia-ext');
+    window.dispatchEvent(new CustomEvent('mia-ext-detected', { detail: { version } }));
+  } catch (_) {}
+
   const EXT_KEY = 'mia_tv_chrome_ext_v2';
   const WEB_KEYS = [
     'mia_tv_remote_v6',
