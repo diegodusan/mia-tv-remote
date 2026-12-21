@@ -290,6 +290,22 @@ button, a { font-family: inherit; color: inherit; text-decoration: none; }
   font-size: 0.71rem;
   font-weight: 700;
 }
+.companion-note {
+  margin: 0;
+  font-size: 0.74rem;
+  line-height: 1.48;
+  color: var(--ink-secondary);
+  padding-top: 4px;
+  border-top: 1px solid var(--border-crisp);
+}
+.companion-note code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--surface-soft);
+  border: 1px solid var(--border-crisp);
+  font-size: 0.7rem;
+  color: var(--ink-primary);
+}
 .companion-steps {
   margin: 0;
   padding-left: 18px;

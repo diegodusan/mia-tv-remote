@@ -56,6 +56,10 @@ const statusDot = document.getElementById('extStatusDot');
 const tvNameEl = document.getElementById('extTvName');
 const tvMetaEl = document.getElementById('extTvMeta');
 const connectBtn = document.getElementById('extConnectBtn');
+const connBanner = document.getElementById('extConnBanner');
+const connMsg = document.getElementById('extConnMsg');
+const bannerCertBtn = document.getElementById('extBannerCertBtn');
+const bannerPinBtn = document.getElementById('extBannerPinBtn');
 const toastEl = document.getElementById('extToast');
 const hdmiStripEl = document.getElementById('extHdmiStrip');
 const ribbonEl = document.getElementById('extAppsRibbon');
@@ -84,23 +88,58 @@ function applyTheme(theme) {
   prefNight.checked = isDark;
 }
 
+function openPinnedWindow() {
+  if (typeof chrome !== 'undefined' && chrome.windows && chrome.windows.create) {
+    chrome.windows.create({
+      url: chrome.runtime.getURL('popup.html?pinned=1'),
+      type: 'popup',
+      width: 400,
+      height: 646
+    });
+  } else {
+    window.open(window.location.href, '_blank', 'width=400,height=646');
+  }
+}
+
+const isPinnedOrPanel = new URLSearchParams(window.location.search).get('pinned') === '1' || window.innerWidth > 410 || window.innerHeight > 620;
+if (isPinnedOrPanel) {
+  document.documentElement.classList.add('is-expanded');
+}
+
 const tvClient = new SamsungTVClient({
   onStateChange(connState, err) {
     statusDot.className = `ext-dot ${connState}`;
     connectBtn.classList.toggle('ok', connState === 'connected' || connState === 'demo');
     island.classList.toggle('live', connState === 'connected' || connState === 'demo' || connState === 'waking');
     const labels = {
-      disconnected: `${state.profile.ip} · Listo`,
+      disconnected: `${state.profile.ip} · Toca Wi-Fi`,
       connecting: 'Conectando...',
       pairing: 'Acepta "Permitir" en el TV',
-      connected: tvClient.activeChannel === 'cloud' ? 'SmartThings Cloud' : 'Wi-Fi conectado ✓',
+      connected: tvClient.activeChannel === 'cloud' ? 'SmartThings Cloud ✓' : 'Wi-Fi conectado ✓',
       standby: state.profile.smartThingsPat ? 'Standby · Pulsa 🔴' : 'TV en Standby',
       waking: 'Encendiendo mía TV...',
       demo: 'Modo Demo activo',
-      error: err?.message ? 'Revisar Ajustes' : 'Sin conexión'
+      error: err?.code === 'cert_or_standby' ? 'Confía en :8002' : 'Revisar conexión'
     };
     tvNameEl.textContent = state.profile.name || 'mía TV';
     tvMetaEl.textContent = labels[connState] || state.profile.ip;
+
+    if (connBanner && connMsg) {
+      const certUrl = `https://${state.profile.ip || '192.168.1.13'}:${state.profile.port || 8002}/api/v2/`;
+      if (bannerCertBtn) bannerCertBtn.href = certUrl;
+      connBanner.classList.remove('hidden', 'danger');
+
+      if (connState === 'pairing') {
+        connMsg.textContent = '📺 Acepta "Permitir" en la pantalla de mía TV. Usa "Ventana fija" para que no se cierre mientras aceptas.';
+      } else if (connState === 'error' && err?.code === 'cert_or_standby') {
+        connMsg.textContent = '1) Abre "Confiar :8002" y acepta el certificado local (o abre la Web una vez para heredar tu token). 2) Pulsa "Ventana fija" para vincular.';
+      } else if (connState === 'error') {
+        connBanner.classList.add('danger');
+        connMsg.textContent = err?.message || 'No se pudo conectar con mía TV. Revisa la IP o el certificado :8002.';
+      } else {
+        connBanner.classList.add('hidden');
+      }
+    }
   },
   onToken(token) {
     if (token && token !== 'PAIRED') state.profile.token = token;
@@ -383,10 +422,34 @@ document.getElementById('extConfigForm').addEventListener('submit', (e) => {
 
 connectBtn.addEventListener('click', () => {
   if (state.demoMode) { switchTab('settings', 3); return; }
-  tvClient.connect();
+  tvClient.connect(false);
   showToast('Conectando a mía TV...');
 });
 island.addEventListener('click', () => switchTab('settings', 3));
+bannerPinBtn?.addEventListener('click', openPinnedWindow);
+document.getElementById('extPinWindowBtn')?.addEventListener('click', openPinnedWindow);
+
+// Si el puente sincroniza token/SmartThings desde la web en otra pestaña, reconectamos al instante
+if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.onChanged) {
+  chrome.storage.onChanged.addListener((changes, area) => {
+    if (area !== 'local' || !changes[STORAGE_KEY]) return;
+    const next = changes[STORAGE_KEY].newValue;
+    if (!next || !next.profile) return;
+    const tokenChanged = next.profile.token && next.profile.token !== state.profile.token;
+    const patChanged = next.profile.smartThingsPat && next.profile.smartThingsPat !== state.profile.smartThingsPat;
+    state = { ...state, ...next, profile: { ...DEFAULT_MIA_TV, ...next.profile } };
+    syncedApps = Array.isArray(state.profile.installedApps) ? state.profile.installedApps : syncedApps;
+    applyTheme(state.theme);
+    syncSettingsForm();
+    tvClient.setProfile(state.profile);
+    renderHdmiStrip();
+    renderApps();
+    if ((tokenChanged || patChanged) && !state.demoMode) {
+      showToast('Token sincronizado desde Web App ✓');
+      tvClient.connect(false);
+    }
+  });
+}
 
 // PC KEYBOARD SHORTCUTS
 window.addEventListener('keydown', (e) => {
@@ -414,5 +477,5 @@ window.addEventListener('keydown', (e) => {
   renderHdmiStrip();
   renderApps();
   if (state.demoMode) tvClient.setDemoMode(true);
-  else tvClient.connect(true);
+  else tvClient.connect(false);
 })();

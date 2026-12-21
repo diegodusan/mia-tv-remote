@@ -51,18 +51,18 @@
         </button>
       </header>
 
-      <!-- DESKTOP COMPACT CHROME EXTENSION BAR (VISIBLE ON MEDIUM DESKTOP VIEWPORTS) -->
+      <!-- DESKTOP COMPACT INSTALL BAR (VISIBLE ON MEDIUM DESKTOP VIEWPORTS) -->
       <div class="chrome-mini-banner desktop-only-inline hidden" id="chromeMiniBanner">
         <div class="chrome-mini-left">
           <span class="chrome-orb" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="10" fill="#4285F4"/><path d="M12 2a10 10 0 0 1 8.66 5H12a5 5 0 0 0-4.33 2.5L4.3 3.7A9.96 9.96 0 0 1 12 2Z" fill="#EA4335"/><path d="M3.34 7a10 10 0 0 0 8.16 14.98l4.33-7.5A5 5 0 0 1 7.67 14.5L3.34 7Z" fill="#34A853"/><path d="M20.66 7H12a5 5 0 0 1 4.33 7.5l-4.33 7.48A10 10 0 0 0 20.66 7Z" fill="#FBBC05"/><circle cx="12" cy="12" r="4.2" fill="#FFFFFF"/><circle cx="12" cy="12" r="3.1" fill="#4285F4"/></svg>
           </span>
           <div>
-            <strong>Extensión para Chrome</strong>
-            <span>Control rápido en tu barra del PC</span>
+            <strong>Instalar en Chrome (1 clic)</strong>
+            <span>Control nativo en tu PC sin ZIP</span>
           </div>
         </div>
-        <button class="ios-blue-btn xs" id="miniDownloadExtBtn" type="button">Descargar</button>
+        <button class="ios-blue-btn xs" id="miniInstallChromeBtn" type="button">Instalar</button>
       </div>
 
       <!-- INSTALL AS APP / APK BANNER (SHOWN ON MOBILE WHEN INSTALLABLE) -->
@@ -453,22 +453,23 @@
             </div>
           </div>
 
-          <!-- DESKTOP-ONLY CHROME EXTENSION CARD INSIDE SETTINGS -->
+          <!-- DESKTOP-ONLY CHROME INSTALL CARD INSIDE SETTINGS -->
           <div class="desktop-only-block hidden" id="settingsChromeBlock">
-            <div class="ios-group-header">EXTENSIÓN PARA GOOGLE CHROME (PC)</div>
+            <div class="ios-group-header">INSTALAR EN CHROME (PC)</div>
             <div class="ios-card chrome-ext-card">
               <div class="install-card-head">
                 <span class="chrome-orb lg" aria-hidden="true">
                   <svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10" fill="#4285F4"/><path d="M12 2a10 10 0 0 1 8.66 5H12a5 5 0 0 0-4.33 2.5L4.3 3.7A9.96 9.96 0 0 1 12 2Z" fill="#EA4335"/><path d="M3.34 7a10 10 0 0 0 8.16 14.98l4.33-7.5A5 5 0 0 1 7.67 14.5L3.34 7Z" fill="#34A853"/><path d="M20.66 7H12a5 5 0 0 1 4.33 7.5l-4.33 7.48A10 10 0 0 0 20.66 7Z" fill="#FBBC05"/><circle cx="12" cy="12" r="4.2" fill="#FFFFFF"/><circle cx="12" cy="12" r="3.1" fill="#4285F4"/></svg>
                 </span>
                 <div>
-                  <div class="ios-card-title">mía TV Control para Chrome</div>
-                  <p class="ios-card-sub">Control flotante con el mismo diseño, Modo Noche, apps oficiales, HDMI y atajo <strong>Alt+Shift+M</strong>.</p>
+                  <div class="ios-card-title">mía TV en Google Chrome</div>
+                  <p class="ios-card-sub">Instálalo en <strong>1 clic sin ZIP</strong> como App de Chrome (misma conexión y token), o usa la extensión de barra v2.2.</p>
                 </div>
               </div>
+              <button class="ios-blue-btn full" id="settingsOneClickChromeBtn" type="button">Instalar en Chrome (1 clic · sin ZIP)</button>
               <div class="ios-btn-pair">
-                <a class="ios-blue-btn" id="settingsDownloadExtBtn" href="./downloads/mia-tv-chrome-extension.zip" download="mia-tv-chrome-extension.zip">Descargar .ZIP</a>
-                <button class="day-soft-btn" id="settingsExtGuideBtn" type="button">Cómo instalar</button>
+                <a class="day-soft-btn" id="settingsDownloadExtBtn" href="./downloads/mia-tv-chrome-extension.zip" download="mia-tv-chrome-extension.zip">Extensión .ZIP v2.2</a>
+                <button class="day-soft-btn" id="settingsExtGuideBtn" type="button">Guía extensión</button>
               </div>
             </div>
           </div>
@@ -722,6 +723,10 @@
             <button class="sheet-x" id="closeInstallSheetBtn" type="button" aria-label="Cerrar">✕</button>
           </div>
           <div class="sheet-status-card">
+            <strong>En PC (Google Chrome / Edge)</strong>
+            <p>Haz clic en el botón <strong>Instalar</strong> (ícono de pantalla con flecha) en la parte derecha de la barra de direcciones de Chrome. Se abrirá como ventana flotante nativa sin ZIP.</p>
+          </div>
+          <div class="sheet-status-card">
             <strong>En Android (Google Chrome)</strong>
             <p>Toca el menú <strong>⋮</strong> (arriba a la derecha) → selecciona <strong>“Instalar aplicación”</strong>. Android creará e instalará automáticamente el paquete WebAPK en tu lista de apps.</p>
           </div>
@@ -765,43 +770,41 @@
     </div>
 
     <!-- DESKTOP COMPANION PANEL (SOLO VISIBLE EN COMPUTADOR >= 920px) -->
-    <aside class="desktop-companion" id="desktopCompanion" aria-label="Extensión de Chrome y teclado de PC">
+    <aside class="desktop-companion" id="desktopCompanion" aria-label="Instalar en Chrome y teclado de PC">
       <div class="companion-card hero">
         <div class="companion-badge-row">
           <span class="chrome-orb xl" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="28" height="28"><circle cx="12" cy="12" r="10" fill="#4285F4"/><path d="M12 2a10 10 0 0 1 8.66 5H12a5 5 0 0 0-4.33 2.5L4.3 3.7A9.96 9.96 0 0 1 12 2Z" fill="#EA4335"/><path d="M3.34 7a10 10 0 0 0 8.16 14.98l4.33-7.5A5 5 0 0 1 7.67 14.5L3.34 7Z" fill="#34A853"/><path d="M20.66 7H12a5 5 0 0 1 4.33 7.5l-4.33 7.48A10 10 0 0 0 20.66 7Z" fill="#FBBC05"/><circle cx="12" cy="12" r="4.2" fill="#FFFFFF"/><circle cx="12" cy="12" r="3.1" fill="#4285F4"/></svg>
           </span>
           <div>
-            <span class="companion-kicker">SOLO ESCRITORIO · MANIFEST V3</span>
-            <h2>Extensión para Google Chrome</h2>
+            <span class="companion-kicker">SOLO ESCRITORIO · INSTALACIÓN DIRECTA</span>
+            <h2>Instalar en Google Chrome</h2>
           </div>
         </div>
         <p class="companion-desc">
-          Controla <strong>mía TV</strong> desde cualquier pestaña del computador sin dejar esta web abierta. Incluye el mismo diseño Apple OS (Día/Noche), apps con logos oficiales, cambio HDMI y teclado rápido.
+          Instala <strong>mía TV</strong> en <strong>1 solo clic (sin ZIP)</strong> como ventana flotante nativa de Chrome en tu PC: comparte tu misma conexión Wi-Fi, certificado y token al instante.
         </p>
 
         <div class="companion-pills">
+          <span>✦ 1 clic sin ZIP</span>
+          <span>✦ Conexión directa al TV</span>
           <span>✦ Mismo diseño Día/Noche</span>
-          <span>✦ Atajo Alt + Shift + M</span>
-          <span>✦ Apps + HDMI + Texto PC</span>
         </div>
 
         <div class="companion-cta-row">
-          <a class="ios-blue-btn full" id="desktopDownloadExtBtn" href="./downloads/mia-tv-chrome-extension.zip" download="mia-tv-chrome-extension.zip">
+          <button class="ios-blue-btn full" id="desktopOneClickInstallBtn" type="button">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            Descargar Extensión de Chrome (.zip)
-          </a>
+            <span id="desktopInstallBtnLabel">Instalar en Chrome ahora (1 clic)</span>
+          </button>
         </div>
 
-        <ol class="companion-steps">
-          <li><strong>Descomprime</strong> el archivo <code>mia-tv-chrome-extension.zip</code></li>
-          <li>Abre <code>chrome://extensions</code> y activa <strong>Modo de desarrollador</strong></li>
-          <li>Pulsa <strong>Cargar descomprimida</strong> y elige la carpeta extraída</li>
-        </ol>
+        <p class="companion-note">
+          ¿Prefieres el ícono en la barra de extensiones (<code>Alt+Shift+M</code>)? Chrome solo permite 1-clic de extensiones desde Chrome Web Store; puedes cargar el paquete v2.2 reparado (con puente automático de token y ventana fija):
+        </p>
 
         <div class="ios-btn-pair">
-          <button class="day-soft-btn" id="companionCopyUrlBtn" type="button">Copiar ruta Chrome</button>
-          <button class="day-soft-btn" id="companionGuideBtn" type="button">Ver guía detallada</button>
+          <a class="day-soft-btn" id="desktopDownloadExtBtn" href="./downloads/mia-tv-chrome-extension.zip" download="mia-tv-chrome-extension.zip">Extensión v2.2 (.zip)</a>
+          <button class="day-soft-btn" id="companionGuideBtn" type="button">Guía Chrome</button>
         </div>
       </div>
 

@@ -400,10 +400,10 @@ export class SamsungTVClient {
     return `https://${ip}:${port}/api/v2/`;
   }
 
-  buildWsUrl() {
+  buildWsUrl(forcePlainWs = false) {
     const ip = (this.profile.ip || '192.168.1.13').trim();
     const isHttpsPage = typeof window !== 'undefined' && window.location.protocol === 'https:';
-    const protocol = isHttpsPage ? 'wss' : (this.profile.protocol || 'wss');
+    const protocol = forcePlainWs ? 'ws' : (isHttpsPage ? 'wss' : (this.profile.protocol || 'wss'));
     const port = protocol === 'wss' ? (Number(this.profile.port) || 8002) : 8001;
     const encodedName = encodeURIComponent(utf8ToBase64(this.profile.clientName || 'ControlWebMiaTV'));
     let url = `${protocol}://${ip}:${port}/api/v2/channels/samsung.remote.control?name=${encodedName}`;
@@ -614,7 +614,7 @@ export class SamsungTVClient {
   }
 
   // ── LOCAL WEBSOCKET (WSS :8002) CON RECONEXIÓN ETERNA ────────
-  _connectLocalWss(silent = false) {
+  _connectLocalWss(silent = false, forcePlainWs = false) {
     if (this.ws) {
       try {
         this.ws.onopen = null;
@@ -626,7 +626,7 @@ export class SamsungTVClient {
       this.ws = null;
     }
 
-    const url = this.buildWsUrl();
+    const url = this.buildWsUrl(forcePlainWs);
     this.connectStartedAt = Date.now();
 
     const isWaking = Date.now() < this.wakingUntil;
@@ -634,7 +634,7 @@ export class SamsungTVClient {
       this._setState('connecting', null);
     }
     if (!silent) {
-      this._log('SYS', `Conectando a ${this.profile.ip}:${this.profile.port}...`);
+      this._log('SYS', `Conectando vía ${forcePlainWs ? 'WS :8001' : `WSS :${this.profile.port}`} a ${this.profile.ip}...`);
     }
 
     try {
@@ -764,10 +764,20 @@ export class SamsungTVClient {
         return;
       }
 
-      if (ev.code === 1006 && isWss && elapsed < 3500) {
+      // En extensión de Chrome (chrome-extension://) podemos probar WS :8001 si WSS :8002 falla por certificado autofirmado
+      const isChromeExt = typeof window !== 'undefined' && window.location.protocol === 'chrome-extension:';
+      if (isChromeExt && !forcePlainWs && isWss && ev.code === 1006 && elapsed < 3500) {
+        this._log('SYS', 'WSS :8002 bloqueado por certificado local. Probando WS :8001...');
+        this._connectLocalWss(false, true);
+        return;
+      }
+
+      if (ev.code === 1006 && (isWss || forcePlainWs) && elapsed < 3500) {
         this._setState('error', {
           code: 'cert_or_standby',
-          message: 'Enciende mía TV para la vinculación única (y confía 1 vez en :8002), o vincula SmartThings para encenderlo incluso apagado.'
+          message: isChromeExt
+            ? 'Abre "1. Confiar :8002" en Chrome, acepta el certificado del TV y pulsa "Vincular (ventana fija)" para aceptar Permitir en mía TV.'
+            : 'Enciende mía TV para la vinculación única (y confía 1 vez en :8002), o vincula SmartThings para encenderlo incluso apagado.'
         });
         return;
       }

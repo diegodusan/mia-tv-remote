@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "mía TV — Control Remoto",
   "short_name": "mía TV",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Control remoto rápido estilo Apple OS (Modo Día y Noche) para Samsung QLED mía TV con logos oficiales de apps y cambio de HDMI.",
   "icons": {
     "16": "icons/icon-16.png",
@@ -20,12 +20,30 @@
       "128": "icons/icon-128.png"
     }
   },
+  "side_panel": {
+    "default_path": "popup.html"
+  },
   "permissions": [
-    "storage"
+    "storage",
+    "sidePanel"
   ],
   "host_permissions": [
     "https://api.smartthings.com/*",
-    "https://192.168.1.13:8002/*"
+    "https://192.168.1.13:8002/*",
+    "http://192.168.1.13:8001/*",
+    "wss://192.168.1.13:8002/*",
+    "ws://192.168.1.13:8001/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://diegodusan.github.io/mia-tv-remote/*",
+        "http://127.0.0.1/*",
+        "http://localhost/*"
+      ],
+      "js": ["sync-bridge.js"],
+      "run_at": "document_idle"
+    }
   ],
   "commands": {
     "_execute_action": {

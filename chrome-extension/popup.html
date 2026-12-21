@@ -38,6 +38,15 @@
       </button>
     </header>
 
+    <!-- INLINE CONNECTION HELPER BANNER (CERTIFICADO / VINCULACIÓN EN VENTANA FIJA) -->
+    <div class="ext-conn-banner hidden" id="extConnBanner" role="status">
+      <div class="ext-conn-msg" id="extConnMsg">Confía 1 vez en :8002 para conectar con mía TV.</div>
+      <div class="ext-conn-actions">
+        <a class="ext-conn-cta soft" id="extBannerCertBtn" href="https://192.168.1.13:8002/api/v2/" target="_blank" rel="noopener noreferrer">1. Confiar :8002</a>
+        <button class="ext-conn-cta" id="extBannerPinBtn" type="button">2. Ventana fija</button>
+      </div>
+    </div>
+
     <!-- MAIN CONTENT -->
     <main class="ext-main" id="extMain">
       <!-- TAB 1: CONTROL RÁPIDO -->
@@ -258,6 +267,7 @@
               <a class="ext-soft-btn center" id="extCertLink" href="https://192.168.1.13:8002/api/v2/" target="_blank" rel="noopener noreferrer">1. Confiar :8002</a>
               <button class="ext-blue-btn" type="submit">2. Guardar y Conectar</button>
             </div>
+            <button class="ext-soft-btn center" id="extPinWindowBtn" type="button">Abrir en ventana fija (no se cierra al aceptar en el TV)</button>
           </form>
         </div>
 

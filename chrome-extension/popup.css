@@ -67,6 +67,11 @@ html, body {
   background: #080b11;
   user-select: none;
 }
+html.is-expanded, html.is-expanded body {
+  width: 100%;
+  height: 100vh;
+}
+.hidden { display: none !important; }
 input, button, a { font-family: inherit; color: inherit; text-decoration: none; }
 input { user-select: text; }
 .center { text-align: center; justify-content: center; }
@@ -132,6 +137,48 @@ html[data-theme="dark"] .ext-theme-btn .i-moon { display: none; }
 .ext-island.live .ext-wave i:nth-child(2) { animation-delay: 0.15s; }
 .ext-island.live .ext-wave i:nth-child(3) { animation-delay: 0.3s; }
 @keyframes wv { 0%, 100% { height: 4px; } 50% { height: 11px; } }
+
+/* INLINE CONNECTION HELPER BANNER */
+.ext-conn-banner {
+  position: relative; z-index: 9;
+  margin: 0 12px 6px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  background: rgba(255, 159, 10, 0.14);
+  border: 1px solid rgba(255, 159, 10, 0.34);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.ext-conn-banner.danger {
+  background: rgba(255, 69, 58, 0.14);
+  border-color: rgba(255, 69, 58, 0.34);
+}
+.ext-conn-msg {
+  font-size: 0.69rem;
+  line-height: 1.35;
+  color: var(--ink);
+  font-weight: 600;
+}
+.ext-conn-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.ext-conn-cta {
+  padding: 6px 8px;
+  border-radius: 10px;
+  border: none;
+  background: var(--blue);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+.ext-conn-cta.soft {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ink);
+}
 
 /* MAIN */
 .ext-main {
