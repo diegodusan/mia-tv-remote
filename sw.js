@@ -1,11 +1,11 @@
-const CACHE_NAME = 'mia-tv-remote-v13';
+const CACHE_NAME = 'mia-tv-remote-v14';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
+  './styles.css?v=14',
   './tv-client.js',
   './app-logos.js',
-  './app.js',
+  './app.js?v=14',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -30,14 +30,14 @@ self.addEventListener('activate', (event) => {
   self.clients.claim();
 });
 
-// Network-First para que las actualizaciones de GitHub Pages se reflejen de inmediato
+// Network-First sin caché HTTP obsoleta para reflejar cambios de GitHub Pages al instante
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET' || url.origin !== self.location.origin) {
     return;
   }
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-cache' })
       .then((response) => {
         if (response && response.status === 200) {
           const clone = response.clone();
