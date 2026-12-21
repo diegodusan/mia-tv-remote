@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mia-tv-remote-v12';
+const CACHE_NAME = 'mia-tv-remote-v13';
 const ASSETS = [
   './',
   './index.html',
@@ -39,7 +39,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response && response.status === 200 && !url.pathname.endsWith('.zip')) {
+        if (response && response.status === 200) {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }

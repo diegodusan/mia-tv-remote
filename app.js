@@ -112,47 +112,9 @@ function getActiveProfile() {
   return appState.profiles.find((p) => p.id === appState.activeProfileId) || appState.profiles[0];
 }
 
-// ── DESKTOP DETECTION & EXTENSION-INSTALLED CHECK ──────────────
 function isStandalone() {
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
-
-function isChromeExtensionInstalled() {
-  return (
-    document.documentElement.dataset.miaExtInstalled === 'true' ||
-    document.documentElement.classList.contains('has-mia-ext')
-  );
-}
-
-function syncExtensionInstalledUI() {
-  const installed = isChromeExtensionInstalled() || Boolean(appState.prefs.pwaInstalled);
-  const isDesk = document.documentElement.classList.contains('is-desktop');
-  const shouldShowDesktopInstall = isDesk && !installed && !isStandalone();
-
-  const miniBanner = document.getElementById('chromeMiniBanner');
-  const settingsChrome = document.getElementById('settingsChromeBlock');
-  const desktopInstallCard = document.getElementById('desktopInstallCard');
-  const headerInstallBtn = document.getElementById('headerInstallBtn');
-
-  if (miniBanner) miniBanner.classList.toggle('hidden', !shouldShowDesktopInstall);
-  if (settingsChrome) settingsChrome.classList.toggle('hidden', !shouldShowDesktopInstall);
-  if (desktopInstallCard) desktopInstallCard.classList.toggle('hidden', !shouldShowDesktopInstall);
-  if (headerInstallBtn && isDesk && installed) headerInstallBtn.classList.add('hidden');
-}
-
-function detectDesktopEnvironment() {
-  const ua = navigator.userAgent || '';
-  const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
-  const finePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
-  const wideEnough = window.innerWidth >= 700;
-  const isDesktop = !isMobileUa && (finePointer || wideEnough);
-
-  document.documentElement.classList.toggle('is-desktop', isDesktop);
-  syncExtensionInstalledUI();
-}
-detectDesktopEnvironment();
-window.addEventListener('resize', detectDesktopEnvironment);
-window.addEventListener('mia-ext-detected', syncExtensionInstalledUI);
 
 // ── TAPTIC + CRYSTAL CLICK ─────────────────────────────────────
 function feedbackPulse(strong = false) {
@@ -241,57 +203,6 @@ prefNightMode.addEventListener('change', () => {
   showToast(next === 'dark' ? 'Modo Noche activado' : 'Modo Día activado');
 });
 
-// ── CHROME EXTENSION DOWNLOAD & GUIDE HANDLERS ─────────────────
-const chromeExtSheetBackdrop = document.getElementById('chromeExtSheetBackdrop');
-
-function openChromeGuide() {
-  chromeExtSheetBackdrop.classList.remove('hidden');
-}
-function closeChromeGuide() {
-  chromeExtSheetBackdrop.classList.add('hidden');
-}
-function triggerChromeDownload(showGuideAfter = true) {
-  feedbackPulse(true);
-  const a = document.createElement('a');
-  a.href = './downloads/mia-tv-chrome-extension.zip';
-  a.download = 'mia-tv-chrome-extension.zip';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  showToast('Descargando extensión para Chrome (.zip)...');
-  if (showGuideAfter) {
-    setTimeout(openChromeGuide, 350);
-  }
-}
-async function copyChromeExtensionsUrl() {
-  try {
-    await navigator.clipboard.writeText('chrome://extensions');
-    showToast('Copiado: chrome://extensions — pégalo en una pestaña nueva');
-  } catch (_) {
-    showToast('Escribe chrome://extensions en tu barra de Chrome');
-  }
-}
-
-document.getElementById('miniInstallChromeBtn')?.addEventListener('click', triggerAppInstall);
-document.getElementById('desktopOneClickInstallBtn')?.addEventListener('click', triggerAppInstall);
-document.getElementById('settingsOneClickChromeBtn')?.addEventListener('click', triggerAppInstall);
-document.getElementById('desktopDownloadExtBtn')?.addEventListener('click', () => {
-  feedbackPulse(true);
-  showToast('Descargando extensión v2.2 (.zip)...');
-});
-document.getElementById('settingsDownloadExtBtn')?.addEventListener('click', () => {
-  feedbackPulse(true);
-  showToast('Descargando extensión v2.2 (.zip)...');
-  setTimeout(openChromeGuide, 400);
-});
-document.getElementById('settingsExtGuideBtn')?.addEventListener('click', openChromeGuide);
-document.getElementById('companionGuideBtn')?.addEventListener('click', openChromeGuide);
-document.getElementById('closeChromeSheetBtn')?.addEventListener('click', closeChromeGuide);
-document.getElementById('copyChromeUrlBtn')?.addEventListener('click', copyChromeExtensionsUrl);
-chromeExtSheetBackdrop?.addEventListener('click', (e) => {
-  if (e.target === chromeExtSheetBackdrop) closeChromeGuide();
-});
-
 // ── TV CLIENT ──────────────────────────────────────────────────
 const tvClient = new SamsungTVClient({
   onStateChange(state, error) {
@@ -369,7 +280,6 @@ const viewsContainer = document.getElementById('viewsContainer');
 
 // ── PWA / ANDROID WEBAPK INSTALL HANDLER ───────────────────────
 function updateInstallUI() {
-  const deskLabel = document.getElementById('desktopInstallBtnLabel');
   if (isStandalone()) {
     installBanner.classList.add('hidden');
     installStatusText.textContent = 'Ya estás usando mía TV instalada como App nativa.';
@@ -377,15 +287,10 @@ function updateInstallUI() {
     if (btn) btn.textContent = 'App ya instalada ✓';
     const hdrBtn = document.getElementById('headerInstallBtn');
     if (hdrBtn) hdrBtn.classList.add('hidden');
-    if (deskLabel) deskLabel.textContent = 'Ya instalado en Chrome ✓';
   } else if (deferredInstallPrompt) {
-    if (!document.documentElement.classList.contains('is-desktop')) {
-      installBanner.classList.remove('hidden');
-    }
-    installStatusText.textContent = 'Lista para instalar en 1 clic como App nativa en Chrome.';
-    if (deskLabel) deskLabel.textContent = 'Instalar en Chrome ahora (1 clic)';
+    installBanner.classList.remove('hidden');
+    installStatusText.textContent = 'Lista para instalar ahora como App nativa en tu dispositivo.';
   }
-  syncExtensionInstalledUI();
 }
 
 window.addEventListener('beforeinstallprompt', (e) => {
@@ -396,10 +301,8 @@ window.addEventListener('beforeinstallprompt', (e) => {
 
 window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
-  appState.prefs.pwaInstalled = true;
-  saveState();
   installBanner.classList.add('hidden');
-  showToast('¡mía TV instalada en tu dispositivo!');
+  showToast('¡mía TV instalada como App!');
   updateInstallUI();
 });
 
@@ -416,10 +319,7 @@ async function triggerAppInstall() {
       deferredInstallPrompt = null;
       installBanner.classList.add('hidden');
       if (outcome === 'accepted') {
-        appState.prefs.pwaInstalled = true;
-        saveState();
-        showToast('Instalando mía TV en Chrome...');
-        updateInstallUI();
+        showToast('Instalando mía TV como App...');
       }
     } catch (_) {
       deferredInstallPrompt = null;
@@ -427,16 +327,7 @@ async function triggerAppInstall() {
     }
     return;
   }
-
-  // Si Chrome no entregó beforeinstallprompt (por ejemplo, si ya fue instalada antes o bloqueada por cooldown),
-  // mostramos la guía directa en el panel lateral en PC y el sheet en móvil.
-  const deskHint = document.getElementById('desktopInstallHint');
-  if (document.documentElement.classList.contains('is-desktop') && deskHint) {
-    deskHint.classList.remove('hidden');
-    showToast('Usa el ícono Instalar (⊕) en la barra de Chrome arriba a la derecha');
-  } else {
-    installSheetBackdrop.classList.remove('hidden');
-  }
+  installSheetBackdrop.classList.remove('hidden');
 }
 
 document.getElementById('installBannerBtn').addEventListener('click', triggerAppInstall);

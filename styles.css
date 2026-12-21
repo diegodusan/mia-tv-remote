@@ -180,19 +180,6 @@ button, a { font-family: inherit; color: inherit; text-decoration: none; }
 .full { width: 100%; }
 .center { text-align: center; justify-content: center; }
 
-/* ── DESKTOP STAGE & COMPANION PANEL ────────────────────────── */
-.desktop-stage {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.desktop-companion {
-  display: none;
-}
-
 /* ── APP SHELL ──────────────────────────────────────────────── */
 .app-shell {
   width: 100%;
@@ -209,201 +196,19 @@ button, a { font-family: inherit; color: inherit; text-decoration: none; }
 
 @media (min-width: 520px) {
   body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
     background: var(--bg-page-desktop);
   }
-  .desktop-stage {
-    padding: 18px;
-    gap: 28px;
-  }
   .app-shell {
-    margin: 0;
     height: min(888px, calc(100dvh - 36px));
     border-radius: 46px;
     border: 1px solid var(--shell-border);
     box-shadow: var(--shell-shadow);
-    flex-shrink: 0;
   }
 }
-
-@media (min-width: 920px) {
-  html.is-desktop .desktop-companion {
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-    width: 392px;
-    max-width: 40vw;
-    animation: iosViewIn 0.42s var(--ease-ios);
-  }
-  html.is-desktop .chrome-mini-banner {
-    display: none !important;
-  }
-}
-
-/* Cuando la extensión ya está instalada en Chrome, ocultamos toda oferta de instalación en PC */
-html.has-mia-ext #desktopInstallCard,
-html.has-mia-ext #chromeMiniBanner,
-html.has-mia-ext #settingsChromeBlock,
-html.has-mia-ext.is-desktop #headerInstallBtn {
-  display: none !important;
-}
-
-.companion-card {
-  border-radius: 30px;
-  border: 1px solid var(--border-crisp);
-  background: var(--surface-companion);
-  backdrop-filter: blur(28px) saturate(180%);
-  -webkit-backdrop-filter: blur(28px) saturate(180%);
-  box-shadow: var(--elev-lg), var(--specular-top);
-  padding: 22px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-.companion-badge-row {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-}
-.companion-kicker {
-  display: block;
-  font-size: 0.64rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  color: var(--apple-blue);
-}
-.companion-card h2 {
-  margin: 2px 0 0;
-  font-size: 1.24rem;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  color: var(--ink-primary);
-}
-.companion-desc {
-  margin: 0;
-  font-size: 0.83rem;
-  line-height: 1.5;
-  color: var(--ink-secondary);
-}
-.companion-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.companion-pills span {
-  padding: 5px 10px;
-  border-radius: 999px;
-  background: var(--apple-blue-soft);
-  border: 1px solid var(--apple-blue-border);
-  color: var(--apple-blue);
-  font-size: 0.71rem;
-  font-weight: 700;
-}
-.companion-hint {
-  margin: 0;
-  padding: 9px 11px;
-  border-radius: 13px;
-  background: var(--apple-blue-soft);
-  border: 1px solid var(--apple-blue-border);
-  font-size: 0.74rem;
-  line-height: 1.45;
-  color: var(--ink-primary);
-}
-.companion-note {
-  margin: 0;
-  font-size: 0.74rem;
-  line-height: 1.48;
-  color: var(--ink-secondary);
-  padding-top: 4px;
-  border-top: 1px solid var(--border-crisp);
-}
-.companion-note code {
-  padding: 1px 5px;
-  border-radius: 5px;
-  background: var(--surface-soft);
-  border: 1px solid var(--border-crisp);
-  font-size: 0.7rem;
-  color: var(--ink-primary);
-}
-.companion-steps {
-  margin: 0;
-  padding-left: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 0.77rem;
-  line-height: 1.45;
-  color: var(--ink-secondary);
-}
-.companion-steps strong { color: var(--ink-primary); }
-.companion-steps code {
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--surface-soft);
-  border: 1px solid var(--border-crisp);
-  font-size: 0.72rem;
-  color: var(--ink-primary);
-}
-.companion-kbd-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.companion-kbd-head strong { font-size: 0.86rem; color: var(--ink-primary); }
-.companion-kbd-head span { font-size: 0.71rem; font-weight: 700; color: var(--apple-green); }
-.kbd-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 8px;
-}
-.kbd-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 7px 10px;
-  border-radius: 12px;
-  background: var(--surface-input);
-  border: 1px solid var(--border-crisp);
-  font-size: 0.74rem;
-  color: var(--ink-secondary);
-}
-.kbd-item kbd {
-  padding: 2px 7px;
-  border-radius: 7px;
-  background: var(--surface-solid);
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: var(--ink-primary);
-}
-
-.chrome-orb {
-  width: 32px; height: 32px;
-  border-radius: 11px;
-  background: var(--surface-solid);
-  border: 1px solid var(--border-crisp);
-  box-shadow: var(--elev-sm);
-  display: grid; place-items: center; flex-shrink: 0;
-}
-.chrome-orb.lg { width: 42px; height: 42px; border-radius: 13px; }
-.chrome-orb.xl { width: 48px; height: 48px; border-radius: 15px; }
-
-.chrome-mini-banner {
-  position: relative; z-index: 16;
-  margin: 0 16px 6px;
-  padding: 8px 11px;
-  border-radius: 18px;
-  background: var(--surface-pure);
-  border: 1px solid var(--apple-blue-border);
-  box-shadow: var(--elev-md);
-  display: flex; align-items: center; justify-content: space-between; gap: 8px;
-}
-.chrome-mini-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.chrome-mini-left strong { display: block; font-size: 0.78rem; color: var(--ink-primary); }
-.chrome-mini-left span { display: block; font-size: 0.67rem; color: var(--ink-secondary); }
-.chrome-ext-card { border-color: var(--apple-blue-border); background: var(--install-card-bg); }
 
 /* ── AMBIENT BACKDROP ───────────────────────────────────────── */
 .daylight-backdrop {

@@ -766,20 +766,10 @@ export class SamsungTVClient {
         return;
       }
 
-      // En extensión de Chrome (chrome-extension://) podemos probar WS :8001 si WSS :8002 falla por certificado autofirmado
-      const isChromeExt = typeof window !== 'undefined' && window.location.protocol === 'chrome-extension:';
-      if (isChromeExt && !forcePlainWs && isWss && ev.code === 1006 && elapsed < 3500) {
-        this._log('SYS', 'WSS :8002 bloqueado por certificado local. Probando WS :8001...');
-        this._connectLocalWss(false, true);
-        return;
-      }
-
-      if (ev.code === 1006 && (isWss || forcePlainWs) && elapsed < 3500) {
+      if (ev.code === 1006 && isWss && elapsed < 3500) {
         this._setState('error', {
           code: 'cert_or_standby',
-          message: isChromeExt
-            ? 'Abre "1. Confiar :8002" en Chrome, acepta el certificado del TV y pulsa "Vincular (ventana fija)" para aceptar Permitir en mía TV.'
-            : 'Enciende mía TV para la vinculación única (y confía 1 vez en :8002), o vincula SmartThings para encenderlo incluso apagado.'
+          message: 'Enciende mía TV para la vinculación única (y confía 1 vez en :8002), o vincula SmartThings para encenderlo incluso apagado.'
         });
         return;
       }
@@ -1086,12 +1076,7 @@ export class SamsungTVClient {
       }, 240);
       return true;
     }
-    // En la extensión de Chrome usamos solo lectura REST :8002 (no interrumpe lo que estás viendo)
-    if (typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id) {
-      this.probeInstalledAppsViaRest(silent).catch(() => {});
-      return true;
-    }
-    // En Web solo se ejecuta si el usuario pulsa manualmente "Sincronizar"
+    // Solo se ejecuta si el usuario pulsa manualmente "Sincronizar"
     return this._sendRaw(
       { method: 'ms.channel.emit', params: { event: 'ed.installedApp.get', to: 'host' } },
       'Sincronizar apps instaladas (ed.installedApp.get)'
