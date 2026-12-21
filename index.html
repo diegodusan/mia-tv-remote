@@ -338,10 +338,18 @@
               <h1>Apps</h1>
               <p id="appsSubtitle">Solo apps instaladas en mía TV</p>
             </div>
-            <button class="ios-pill-cta" id="syncAppsBtn" type="button">
-              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-              Sincronizar
-            </button>
+            <div class="apps-title-actions">
+              <button class="ios-pill-cta soft" id="editAppsBtn" type="button">Editar</button>
+              <button class="ios-pill-cta" id="syncAppsBtn" type="button">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+                Sincronizar
+              </button>
+            </div>
+          </div>
+
+          <div class="apps-edit-banner hidden" id="appsEditBanner">
+            <span>Toca las apps para mostrar u ocultar solo las que tienes instaladas en mía TV.</span>
+            <button class="mini-pill" id="doneEditAppsBtn" type="button">Listo</button>
           </div>
 
           <div class="ios-search-field">
@@ -794,9 +802,12 @@
         <div class="companion-cta-row">
           <button class="ios-blue-btn full" id="desktopOneClickInstallBtn" type="button">
             <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span id="desktopInstallBtnLabel">Instalar en Chrome ahora (1 clic)</span>
+            <span id="desktopInstallBtnLabel">Instalar App en Chrome</span>
           </button>
         </div>
+        <p class="companion-hint hidden" id="desktopInstallHint">
+          En la barra superior de Chrome haz clic en el ícono de <strong>Instalar (⊕)</strong> o en <strong>⋮ → Transmitir, guardar y compartir → Instalar página como app</strong>.
+        </p>
 
         <p class="companion-note">
           ¿Prefieres el ícono en la barra de extensiones (<code>Alt+Shift+M</code>)? Chrome solo permite 1-clic de extensiones desde Chrome Web Store; puedes cargar el paquete v2.2 reparado (con puente automático de token y ventana fija):

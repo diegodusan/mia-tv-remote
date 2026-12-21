@@ -88,6 +88,7 @@ let appState = loadState();
 let syncedTvApps = Array.isArray(getActiveProfile().installedApps) ? getActiveProfile().installedApps : [];
 let activeInputSource = '';
 let activeAppCategory = 'all';
+let isEditingApps = false;
 let wakeLockSentinel = null;
 let sleepTimerInterval = null;
 let sleepTimerEndsAt = 0;
@@ -124,7 +125,7 @@ function isChromeExtensionInstalled() {
 }
 
 function syncExtensionInstalledUI() {
-  const installed = isChromeExtensionInstalled();
+  const installed = isChromeExtensionInstalled() || Boolean(appState.prefs.pwaInstalled);
   const isDesk = document.documentElement.classList.contains('is-desktop');
   const shouldShowDesktopInstall = isDesk && !installed && !isStandalone();
 
@@ -395,8 +396,10 @@ window.addEventListener('beforeinstallprompt', (e) => {
 
 window.addEventListener('appinstalled', () => {
   deferredInstallPrompt = null;
+  appState.prefs.pwaInstalled = true;
+  saveState();
   installBanner.classList.add('hidden');
-  showToast('¡mía TV instalada como App en tu celular!');
+  showToast('¡mía TV instalada en tu dispositivo!');
   updateInstallUI();
 });
 
@@ -407,17 +410,31 @@ async function triggerAppInstall() {
     return;
   }
   if (deferredInstallPrompt) {
-    deferredInstallPrompt.prompt();
-    const { outcome } = await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    installBanner.classList.add('hidden');
-    if (outcome === 'accepted') {
-      showToast('Instalando mía TV como App (WebAPK)...');
+    try {
+      await deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installBanner.classList.add('hidden');
+      if (outcome === 'accepted') {
+        appState.prefs.pwaInstalled = true;
+        saveState();
+        showToast('Instalando mía TV en Chrome...');
+        updateInstallUI();
+      }
+    } catch (_) {
+      deferredInstallPrompt = null;
+      installSheetBackdrop.classList.remove('hidden');
     }
+    return;
+  }
+
+  // Si Chrome no entregó beforeinstallprompt (por ejemplo, si ya fue instalada antes o bloqueada por cooldown),
+  // mostramos la guía directa en el panel lateral en PC y el sheet en móvil.
+  const deskHint = document.getElementById('desktopInstallHint');
+  if (document.documentElement.classList.contains('is-desktop') && deskHint) {
+    deskHint.classList.remove('hidden');
+    showToast('Usa el ícono Instalar (⊕) en la barra de Chrome arriba a la derecha');
   } else {
-    if (document.documentElement.classList.contains('is-desktop')) {
-      showToast('En Chrome de PC pulsa el ícono de Instalar (⊕) a la derecha de la barra de direcciones');
-    }
     installSheetBackdrop.classList.remove('hidden');
   }
 }
@@ -913,8 +930,27 @@ function normalizeAppName(name) {
   return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
-function getInstalledApps() {
-  // Si ya sincronizamos con mía TV, mostramos ÚNICAMENTE las apps reportadas como instaladas por el TV
+function getHiddenAppIds() {
+  const p = getActiveProfile();
+  return new Set(Array.isArray(p.hiddenAppIds) ? p.hiddenAppIds.map(String) : []);
+}
+
+function toggleAppHidden(appId) {
+  const p = getActiveProfile();
+  const list = Array.isArray(p.hiddenAppIds) ? [...p.hiddenAppIds.map(String)] : [];
+  const id = String(appId);
+  const idx = list.indexOf(id);
+  if (idx >= 0) list.splice(idx, 1);
+  else list.push(id);
+  p.hiddenAppIds = list;
+  saveState();
+  feedbackPulse(false);
+  renderAppsRibbon();
+  renderAppsGrid();
+}
+
+function getAllCandidateInstalledApps() {
+  // Si ya sincronizamos con mía TV, partimos de las apps reportadas por el TV
   if (Array.isArray(syncedTvApps) && syncedTvApps.length > 0) {
     const seen = new Set();
     const installed = [];
@@ -963,12 +999,15 @@ function getInstalledApps() {
       }
     });
 
-    // Ordenar primero las favoritas conocidas (Netflix, YouTube, Prime, Disney+, Max, Spotify) y luego el resto instaladas
     return installed.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
   }
 
-  // Antes de la primera sincronización: SOLO las apps verificadas como instaladas en mía TV (cero catálogo no instalado)
   return VERIFIED_APPS.filter((a) => a.verified).map((a) => ({ ...a, altIds: [...(a.altIds || [])] }));
+}
+
+function getInstalledApps() {
+  const hidden = getHiddenAppIds();
+  return getAllCandidateInstalledApps().filter((a) => !hidden.has(String(a.appId)));
 }
 
 async function openTvApp(app) {
@@ -1023,42 +1062,74 @@ function syncCategoryPillsVisibility(allInstalled) {
 }
 
 function renderAppsGrid() {
-  const allInstalled = getInstalledApps();
-  syncCategoryPillsVisibility(allInstalled);
+  const hiddenSet = getHiddenAppIds();
+  const baseList = isEditingApps ? getAllCandidateInstalledApps() : getInstalledApps();
+  const visibleInstalled = getInstalledApps();
+  syncCategoryPillsVisibility(baseList);
 
   if (appsSubtitle) {
-    appsSubtitle.textContent = `${allInstalled.length} apps instaladas en mía TV`;
+    appsSubtitle.textContent = isEditingApps
+      ? `Editando (${visibleInstalled.length} visibles)`
+      : `${visibleInstalled.length} apps instaladas en mía TV`;
   }
 
   const q = (appSearchInput.value || '').trim().toLowerCase();
-  const list = allInstalled.filter((app) => {
+  const list = baseList.filter((app) => {
     const matchText = !q || app.name.toLowerCase().includes(q) || app.appId.toLowerCase().includes(q);
     return matchText && matchesAppCategory(app, activeAppCategory);
   });
   appsGrid.innerHTML = '';
   if (!list.length) {
-    appsGrid.innerHTML = '<p class="ios-card-sub">No hay apps instaladas que coincidan con esa búsqueda.</p>';
+    appsGrid.innerHTML = '<p class="ios-card-sub">No hay apps visibles. Pulsa "Editar" para activarlas o "Sincronizar".</p>';
     return;
   }
   list.forEach((app) => {
     const brand = getAppBrand(app);
+    const isHidden = hiddenSet.has(String(app.appId));
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'app-card';
+    btn.className = `app-card${isEditingApps && isHidden ? ' is-hidden-app' : ''}`;
     btn.style.setProperty('--card-glow', brand.glow);
     btn.innerHTML = `
       <span class="app-squircle" style="background:${brand.bg};">${brand.svg}</span>
       <span class="app-info">
         <span class="app-title">${escapeHtml(app.name)}</span>
         <span class="app-sub">
-          <span class="verified-dot"></span>Instalada${app.version ? ` · v${escapeHtml(app.version.split('.')[0])}` : ''}
+          ${isEditingApps
+            ? (isHidden ? 'Oculta (toca para activar)' : '<span class="verified-dot"></span>Visible')
+            : `<span class="verified-dot"></span>Instalada${app.version ? ` · v${escapeHtml(app.version.split('.')[0])}` : ''}`}
         </span>
       </span>
+      ${isEditingApps ? `<span class="app-edit-pill">${isHidden ? '+' : '✓'}</span>` : ''}
     `;
-    btn.addEventListener('click', () => openTvApp(app));
+    btn.addEventListener('click', () => {
+      if (isEditingApps) toggleAppHidden(app.appId);
+      else openTvApp(app);
+    });
     appsGrid.appendChild(btn);
   });
 }
+
+function setAppsEditMode(enabled) {
+  isEditingApps = Boolean(enabled);
+  const editBtn = document.getElementById('editAppsBtn');
+  const editBanner = document.getElementById('appsEditBanner');
+  if (editBtn) {
+    editBtn.classList.toggle('active', isEditingApps);
+    editBtn.textContent = isEditingApps ? 'Listo' : 'Editar';
+  }
+  if (editBanner) editBanner.classList.toggle('hidden', !isEditingApps);
+  renderAppsGrid();
+}
+
+document.getElementById('editAppsBtn')?.addEventListener('click', () => {
+  feedbackPulse(false);
+  setAppsEditMode(!isEditingApps);
+});
+document.getElementById('doneEditAppsBtn')?.addEventListener('click', () => {
+  feedbackPulse(false);
+  setAppsEditMode(false);
+});
 
 document.querySelectorAll('[data-app-cat]').forEach((pill) => {
   pill.addEventListener('click', () => {

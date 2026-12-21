@@ -298,6 +298,16 @@ html.has-mia-ext.is-desktop #headerInstallBtn {
   font-size: 0.71rem;
   font-weight: 700;
 }
+.companion-hint {
+  margin: 0;
+  padding: 9px 11px;
+  border-radius: 13px;
+  background: var(--apple-blue-soft);
+  border: 1px solid var(--apple-blue-border);
+  font-size: 0.74rem;
+  line-height: 1.45;
+  color: var(--ink-primary);
+}
 .companion-note {
   margin: 0;
   font-size: 0.74rem;
@@ -1114,6 +1124,59 @@ select option { background: var(--surface-solid); color: var(--ink-primary); }
   box-shadow: 0 4px 12px rgba(0, 122, 255, 0.28);
 }
 .cat-pill:active { transform: scale(0.93); }
+
+.apps-title-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.ios-pill-cta.soft {
+  background: var(--surface-pure);
+  border: 1px solid var(--border-crisp);
+  color: var(--ink-primary);
+}
+.ios-pill-cta.soft.active {
+  background: var(--apple-blue);
+  border-color: var(--apple-blue);
+  color: #ffffff;
+}
+.apps-edit-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 15px;
+  background: var(--apple-blue-soft);
+  border: 1px solid var(--apple-blue-border);
+  font-size: 0.74rem;
+  line-height: 1.35;
+  color: var(--ink-primary);
+}
+.app-card.is-hidden-app {
+  opacity: 0.45;
+  border-style: dashed;
+}
+.app-edit-pill {
+  margin-left: auto;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: var(--connected-bg);
+  color: var(--connected-ink);
+  border: 1px solid var(--connected-border);
+}
+.app-card.is-hidden-app .app-edit-pill {
+  background: var(--surface-pill);
+  color: var(--ink-tertiary);
+  border-color: var(--border-crisp);
+}
 
 .ios-apps-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
 .app-card {

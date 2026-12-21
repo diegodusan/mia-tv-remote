@@ -183,6 +183,8 @@ function esc(s) {
 }
 
 function getInstalledApps() {
+  const hidden = new Set(Array.isArray(state.profile.hiddenAppIds) ? state.profile.hiddenAppIds.map(String) : []);
+  let list;
   if (Array.isArray(syncedApps) && syncedApps.length > 0) {
     const seen = new Set();
     const installed = [];
@@ -209,9 +211,11 @@ function getInstalledApps() {
         });
       }
     });
-    return installed.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+    list = installed.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+  } else {
+    list = VERIFIED_APPS.filter((a) => a.verified).map((a) => ({ ...a, altIds: [...(a.altIds || [])] }));
   }
-  return VERIFIED_APPS.filter((a) => a.verified).map((a) => ({ ...a, altIds: [...(a.altIds || [])] }));
+  return list.filter((a) => !hidden.has(String(a.appId)));
 }
 
 async function launchTvApp(app) {

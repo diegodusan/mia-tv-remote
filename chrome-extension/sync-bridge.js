@@ -60,7 +60,8 @@
         smartThingsPat: active.smartThingsPat || prevProfile.smartThingsPat || '',
         smartThingsDeviceId: active.smartThingsDeviceId || prevProfile.smartThingsDeviceId || '',
         hdmiSources: Array.isArray(active.hdmiSources) && active.hdmiSources.length ? active.hdmiSources : (prevProfile.hdmiSources || []),
-        installedApps: Array.isArray(active.installedApps) && active.installedApps.length ? active.installedApps : (prevProfile.installedApps || [])
+        installedApps: Array.isArray(active.installedApps) && active.installedApps.length ? active.installedApps : (prevProfile.installedApps || []),
+        hiddenAppIds: Array.isArray(active.hiddenAppIds) ? active.hiddenAppIds : (prevProfile.hiddenAppIds || [])
       };
 
       const nextState = {
