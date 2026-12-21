@@ -1,11 +1,10 @@
 import {
   DEFAULT_MIA_TV,
-  DEFAULT_MACROS,
   VERIFIED_APPS,
   SamsungTVClient
 } from './tv-client.js';
 
-const STORAGE_KEY = 'mia_tv_remote_daylight_v5';
+const STORAGE_KEY = 'mia_tv_remote_v6';
 const IDB_NAME = 'mia_tv_eternal_db';
 const IDB_STORE = 'state';
 
@@ -48,7 +47,6 @@ function hydrateState(parsed) {
     profiles: Array.isArray(parsed.profiles) && parsed.profiles.length
       ? parsed.profiles.map((p) => {
           const merged = { ...DEFAULT_MIA_TV, ...p };
-          // Migrar perfil por defecto antiguo a modo Híbrido Eterno ('auto')
           if (!merged.transport || merged.transport === 'local') {
             merged.transport = 'auto';
           }
@@ -57,9 +55,9 @@ function hydrateState(parsed) {
         })
       : [{ ...DEFAULT_MIA_TV }],
     activeProfileId: parsed.activeProfileId || DEFAULT_MIA_TV.id,
-    macros: Array.isArray(parsed.macros) && parsed.macros.length ? parsed.macros : structuredClone(DEFAULT_MACROS),
     textHistory: Array.isArray(parsed.textHistory) ? parsed.textHistory : [],
     prefs: {
+      theme: 'light',
       demoMode: false,
       haptics: true,
       sound: false,
@@ -75,6 +73,7 @@ function loadState() {
   try {
     const raw =
       localStorage.getItem(STORAGE_KEY) ||
+      localStorage.getItem('mia_tv_remote_daylight_v5') ||
       localStorage.getItem('mia_tv_remote_daylight_v4') ||
       localStorage.getItem('mia_tv_remote_apple_v2') ||
       localStorage.getItem('mia_tv_remote_state_v1');
@@ -91,7 +90,6 @@ let sleepTimerEndsAt = 0;
 let toastTimer = null;
 let islandPulseTimer = null;
 let audioCtx = null;
-let draftMacroSteps = [];
 let visualVolLevel = 55;
 let deferredInstallPrompt = null;
 
@@ -100,7 +98,6 @@ function saveState() {
   idbWrite(appState);
 }
 
-// Pedir almacenamiento persistente al navegador para que el vínculo nunca se borre
 if (navigator.storage && navigator.storage.persist) {
   navigator.storage.persist().catch(() => {});
 }
@@ -148,8 +145,43 @@ function showToast(msg) {
   toastEl.classList.add('visible');
   pulseIsland();
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 1800);
+  toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 2100);
 }
+
+// ── THEME (MODO DÍA / MODO NOCHE) ──────────────────────────────
+const themeToggleBtn = document.getElementById('themeToggleBtn');
+const prefNightMode = document.getElementById('prefNightMode');
+const themeColorMeta = document.getElementById('themeColorMeta');
+const appleStatusBarMeta = document.getElementById('appleStatusBarMeta');
+
+function applyTheme(theme) {
+  const isDark = theme === 'dark';
+  appState.prefs.theme = isDark ? 'dark' : 'light';
+  document.documentElement.dataset.theme = appState.prefs.theme;
+  if (themeColorMeta) themeColorMeta.setAttribute('content', isDark ? '#090c12' : '#FFFFFF');
+  if (appleStatusBarMeta) appleStatusBarMeta.setAttribute('content', isDark ? 'black-translucent' : 'default');
+  if (prefNightMode) prefNightMode.checked = isDark;
+  if (themeToggleBtn) {
+    themeToggleBtn.setAttribute('aria-label', isDark ? 'Cambiar a modo día' : 'Activar modo noche');
+    themeToggleBtn.setAttribute('title', isDark ? 'Cambiar a Modo Día' : 'Activar Modo Noche');
+  }
+}
+
+themeToggleBtn.addEventListener('click', () => {
+  const next = appState.prefs.theme === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  saveState();
+  feedbackPulse(false);
+  showToast(next === 'dark' ? 'Modo Noche activado' : 'Modo Día activado');
+});
+
+prefNightMode.addEventListener('change', () => {
+  const next = prefNightMode.checked ? 'dark' : 'light';
+  applyTheme(next);
+  saveState();
+  feedbackPulse(false);
+  showToast(next === 'dark' ? 'Modo Noche activado' : 'Modo Día activado');
+});
 
 // ── TV CLIENT ──────────────────────────────────────────────────
 const tvClient = new SamsungTVClient({
@@ -171,10 +203,14 @@ const tvClient = new SamsungTVClient({
     renderSettingsForm();
     showToast(`SmartThings vinculado: ${label || 'mía TV'}`);
   },
-  onInstalledApps(apps) {
+  onInstalledApps(apps, silent = false) {
     syncedTvApps = apps;
+    renderAppsRibbon();
     renderAppsGrid();
-    showToast(`${apps.length} apps sincronizadas`);
+    if (!silent) showToast(`${apps.length} apps sincronizadas con mía TV`);
+  },
+  onInputSources(sourcesMap) {
+    updateHdmiLabelsFromTv(sourcesMap);
   },
   onLog(_entry, allLogs) {
     renderLogs(allLogs);
@@ -207,9 +243,9 @@ const installSheetBackdrop = document.getElementById('installSheetBackdrop');
 const trustCertLink = document.getElementById('trustCertLink');
 const rockerGrid = document.getElementById('rockerGrid');
 const volLevelBar = document.getElementById('volLevelBar');
+const appsRibbon = document.getElementById('appsRibbon');
 const appsGrid = document.getElementById('appsGrid');
 const appSearchInput = document.getElementById('appSearchInput');
-const macrosList = document.getElementById('macrosList');
 const logConsole = document.getElementById('logConsole');
 const viewsContainer = document.getElementById('viewsContainer');
 
@@ -318,7 +354,7 @@ function renderConnectionState(state, error) {
     disconnected: isCloud ? 'Cloud · Toca para conectar' : `${profile.ip} · Listo`,
     connecting: isCloud ? 'Conectando Cloud...' : `Buscando a ${profile.name}...`,
     pairing: `Acepta "Permitir" en ${profile.name}`,
-    connected: tvClient.activeChannel === 'cloud' ? 'Conectado · SmartThings Cloud' : `Conectado · Vínculo eterno`,
+    connected: tvClient.activeChannel === 'cloud' ? 'Conectado · SmartThings Cloud' : 'Conectado · Vínculo eterno',
     standby: hasWake ? 'TV apagado · Toca 🔴 para encender' : 'TV apagado · Reconexión automática',
     waking: 'Encendiendo mía TV...',
     demo: 'Modo Demo · Simulación',
@@ -330,15 +366,15 @@ function renderConnectionState(state, error) {
     disconnected: ['Listo para vincular (1 sola vez)', 'Con mía TV encendido, confía 1 vez en :8002 y pulsa Conectar. Luego quedará vinculado eternamente.'],
     connecting: ['Conectando...', isCloud ? 'Conectando con SmartThings Cloud...' : `Buscando mía TV en ${profile.ip}:${profile.port}...`],
     pairing: ['Autoriza 1 sola vez en el TV', `Selecciona "Permitir" en la pantalla de ${profile.name}. El token se guardará para siempre.`],
-    connected: ['Conectado (Vínculo Eterno)', tvClient.activeChannel === 'cloud' ? 'Control activo vía SmartThings Cloud.' : `Control directo ultra-rápido y apps REST activos con ${profile.name}.`],
+    connected: ['Conectado (Vínculo Eterno)', tvClient.activeChannel === 'cloud' ? 'Control activo vía SmartThings Cloud.' : `Control directo, apps WSS+REST y HDMI activos con ${profile.name}.`],
     standby: [
       'mía TV está apagado (Standby)',
       hasWake
         ? 'Tu vínculo está activo. Pulsa el botón rojo 🔴 para encender mía TV ahora; luego pasará solo a Wi-Fi local.'
-        : 'Tu vínculo Wi-Fi está guardado y reconectará solo apenas encienda el TV. Para encenderlo desde apagado con 🔴, agrega tu token SmartThings 1 sola vez en Ajustes.'
+        : 'Tu vínculo Wi-Fi está guardado y reconectará solo apenas encienda el TV. Para encenderlo desde apagado y cambiar HDMI directo, agrega tu token SmartThings 1 sola vez en Ajustes.'
     ],
     waking: ['Despertando mía TV...', 'Se envió la orden de encendido por SmartThings. Reconectando automáticamente al Wi-Fi local...'],
-    demo: ['Modo Demo activo', 'Todos los botones, apps rápidas, gestos y atajos se simulan localmente.'],
+    demo: ['Modo Demo activo', 'Todos los botones, apps rápidas, HDMI y gestos se simulan localmente.'],
     error: ['Conexión pendiente', error?.message || 'No se pudo conectar al televisor.']
   };
   const [stTitle, stDesc] = sheetLabels[state] || sheetLabels.disconnected;
@@ -362,19 +398,19 @@ function renderConnectionState(state, error) {
     bannerIcon.textContent = '🌙';
     bannerText.textContent = 'TV apagado · Activa SmartThings 1 vez para encenderlo con 🔴.';
     bannerActionBtn.textContent = 'Activar';
-    bannerActionBtn.onclick = () => switchTab('settings', 4);
+    bannerActionBtn.onclick = () => switchTab('settings', 3);
   } else if (state === 'error' && error?.code === 'cert_or_standby') {
     contextBanner.classList.add('warn');
     bannerIcon.textContent = '⚡';
     bannerText.textContent = 'Enciende mía TV para vincular 1 vez o activa SmartThings.';
     bannerActionBtn.textContent = 'Configurar';
-    bannerActionBtn.onclick = () => switchTab('settings', 4);
+    bannerActionBtn.onclick = () => switchTab('settings', 3);
   } else if (state === 'error') {
     contextBanner.classList.add('danger');
     bannerIcon.textContent = '⚠️';
     bannerText.textContent = error?.message || 'Sin conexión con mía TV.';
     bannerActionBtn.textContent = 'Ajustes';
-    bannerActionBtn.onclick = () => switchTab('settings', 4);
+    bannerActionBtn.onclick = () => switchTab('settings', 3);
   } else if (state === 'demo') {
     bannerIcon.textContent = '✦';
     bannerText.textContent = 'Modo Demo activo — simulando mía TV.';
@@ -391,7 +427,7 @@ function renderConnectionState(state, error) {
   }
 }
 
-// ── FLOATING TAB BAR ───────────────────────────────────────────
+// ── FLOATING TAB BAR (4 TABS) ──────────────────────────────────
 const tabItems = document.querySelectorAll('.tab-item');
 const views = document.querySelectorAll('.view');
 const tabGlider = document.getElementById('tabGlider');
@@ -436,14 +472,43 @@ layoutBtns.forEach((btn) => {
   });
 });
 
-// ── 1-TAP STREAMING APPS RIBBON ON CONTROL TAB ─────────────────
-document.querySelectorAll('[data-launch-app]').forEach((btn) => {
+// ── HDMI INPUT SWITCHER (SMARTTHINGS DIRECTO + LOCAL FALLBACK) ─
+function updateHdmiLabelsFromTv(sourcesMap) {
+  if (!Array.isArray(sourcesMap)) return;
+  sourcesMap.forEach((src) => {
+    const id = src?.id;
+    const name = (src?.name || '').trim();
+    if (!id || !name) return;
+    const btn = document.querySelector(`[data-input-source="${CSS.escape(id)}"]`);
+    if (btn) {
+      btn.textContent = name.length > 9 ? `${name.slice(0, 8)}…` : name;
+      btn.dataset.inputLabel = name;
+      btn.title = `${id}: ${name}`;
+    }
+  });
+}
+
+document.querySelectorAll('[data-input-source]').forEach((btn) => {
   btn.addEventListener('click', async () => {
-    const appId = btn.dataset.launchApp;
-    const name = btn.dataset.appName || 'App';
+    const sourceId = btn.dataset.inputSource;
+    const label = btn.dataset.inputLabel || sourceId;
     feedbackPulse(true);
-    showToast(`Abriendo ${name} en mía TV...`);
-    await tvClient.launchApp(appId, 'NATIVE_LAUNCH');
+    const res = await tvClient.switchInput(sourceId);
+    if (res.method === 'demo') {
+      showToast(`[Demo] ${label}`);
+    } else if (res.method === 'smartthings') {
+      showToast(`Cambiando a ${label} (directo)`);
+    } else if (res.method === 'cycle') {
+      showToast('Alternando entrada HDMI...');
+    } else if (res.method === 'local_tv') {
+      showToast('Cambiando a TV Vivo...');
+    } else if (res.method === 'local_source_picker') {
+      showToast(`Abriendo Fuentes (${label}) · Vincula SmartThings para salto directo`);
+    } else if (res.method === 'offline') {
+      showToast('Conectando con mía TV...');
+    } else {
+      showToast(label);
+    }
   });
 });
 
@@ -496,7 +561,7 @@ async function triggerKey(keyCode, label, strong = false, levelHint = null) {
   const res = await tvClient.sendKey(keyCode, 'Click');
   if (keyCode === 'KEY_POWER' && res && res.reason === 'needs_smartthings_wake') {
     showToast('TV apagado · Activa SmartThings 1 vez para encenderlo con 🔴');
-    switchTab('settings', 4);
+    switchTab('settings', 3);
     return;
   }
   if (keyCode === 'KEY_POWER' && res && (res.method === 'hybrid_wake' || res.method === 'cloud')) {
@@ -603,14 +668,16 @@ function createFluidTrail(canvas) {
     const x = clientX - rect.left;
     const y = clientY - rect.top;
     const count = burst ? 8 : 2;
+    const isDark = document.documentElement.dataset.theme === 'dark';
     for (let i = 0; i < count; i++) {
       particles.push({
         x, y,
         r: burst ? 10 + Math.random() * 14 : 15 + Math.random() * 9,
         vx: burst ? (Math.random() - 0.5) * 3.2 : (Math.random() - 0.5) * 0.5,
         vy: burst ? (Math.random() - 0.5) * 3.2 : (Math.random() - 0.5) * 0.5,
-        alpha: burst ? 0.55 : 0.35,
-        hue: 204 + Math.random() * 28
+        alpha: burst ? (isDark ? 0.72 : 0.55) : (isDark ? 0.48 : 0.35),
+        hue: (isDark ? 196 : 204) + Math.random() * 28,
+        lightness: isDark ? 64 : 56
       });
     }
     if (!animId) animId = requestAnimationFrame(loop);
@@ -624,8 +691,8 @@ function createFluidTrail(canvas) {
       p.x += p.vx; p.y += p.vy; p.r *= 0.96; p.alpha -= 0.03;
       if (p.alpha <= 0.02) { particles.splice(i, 1); continue; }
       const grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.r);
-      grad.addColorStop(0, `hsla(${p.hue}, 95%, 56%, ${p.alpha})`);
-      grad.addColorStop(1, `hsla(${p.hue}, 95%, 56%, 0)`);
+      grad.addColorStop(0, `hsla(${p.hue}, 95%, ${p.lightness}%, ${p.alpha})`);
+      grad.addColorStop(1, `hsla(${p.hue}, 95%, ${p.lightness}%, 0)`);
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
@@ -709,27 +776,76 @@ const mouseSurface = document.getElementById('mouseSurface');
   document.getElementById('mouseRightBtn').addEventListener('click', () => { feedbackPulse(false); tvClient.mouseClick('RightClick'); showToast('Clic Derecho'); });
 })();
 
-// ── APPS LIBRARY ───────────────────────────────────────────────
+// ── APPS LIBRARY (VINCULACIÓN UNIFICADA RIBBON + GRID + TV SYNC) ─
+function normalizeAppName(name) {
+  return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
 function getCombinedApps() {
-  const byId = new Map();
-  VERIFIED_APPS.forEach((a) => byId.set(a.appId, { ...a }));
+  const catalog = VERIFIED_APPS.map((a) => ({ ...a, altIds: [...(a.altIds || [])] }));
+  const extras = [];
+
   syncedTvApps.forEach((raw) => {
-    const id = String(raw.appId || '');
+    const id = String(raw.appId || '').trim();
     if (!id) return;
-    const existing = byId.get(id);
-    if (existing) {
-      existing.verified = true;
-      existing.actionType = raw.app_type === 4 ? 'NATIVE_LAUNCH' : 'DEEP_LINK';
-      if (raw.name) existing.name = raw.name;
+    const rawNorm = normalizeAppName(raw.name);
+    const resolvedAction = raw.app_type === 4 ? 'NATIVE_LAUNCH' : 'DEEP_LINK';
+
+    // Vincular por appId exacto, altIds o nombre normalizado (ej. Disney+, HBO Max / Max, Prime Video)
+    const match = catalog.find((c) => {
+      if (c.appId === id || c.altIds.includes(id)) return true;
+      if (!rawNorm) return false;
+      const cNorm = normalizeAppName(c.name);
+      return cNorm === rawNorm || (cNorm === 'max' && rawNorm === 'hbomax') || (cNorm === 'primevideo' && rawNorm.includes('primevideo'));
+    });
+
+    if (match) {
+      if (match.appId !== id) {
+        if (!match.altIds.includes(match.appId)) match.altIds.unshift(match.appId);
+        match.appId = id;
+      }
+      match.verified = true;
+      match.actionType = resolvedAction;
+      if (raw.name) match.name = raw.name;
     } else {
-      byId.set(id, {
-        appId: id, name: raw.name || id, version: '', verified: true,
-        actionType: raw.app_type === 4 ? 'NATIVE_LAUNCH' : 'DEEP_LINK',
-        color: '#007AFF', color2: '#5856D6', badge: (raw.name || 'APP').slice(0, 3).toUpperCase()
+      extras.push({
+        appId: id,
+        altIds: [],
+        name: raw.name || id,
+        shortName: (raw.name || id).slice(0, 10),
+        version: '',
+        verified: true,
+        pinned: false,
+        actionType: resolvedAction,
+        color: '#007AFF',
+        color2: '#5856D6',
+        badge: (raw.name || 'APP').slice(0, 3).toUpperCase()
       });
     }
   });
-  return Array.from(byId.values()).sort((a, b) => Number(b.verified) - Number(a.verified));
+
+  return [...catalog, ...extras].sort((a, b) => Number(b.verified) - Number(a.verified));
+}
+
+async function openTvApp(app) {
+  feedbackPulse(true);
+  showToast(`Abriendo ${app.name} en mía TV...`);
+  await tvClient.launchApp(app.appId, app.actionType, null, { altIds: app.altIds || [] });
+}
+
+function renderAppsRibbon() {
+  if (!appsRibbon) return;
+  const pinnedApps = getCombinedApps().filter((a) => a.pinned);
+  appsRibbon.innerHTML = '';
+  pinnedApps.forEach((app) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'app-pill';
+    btn.title = `${app.name} (${app.appId})`;
+    btn.innerHTML = `<span class="app-pill-dot" style="background:${escapeHtml(app.color)}">${escapeHtml(app.badge)}</span>${escapeHtml(app.shortName || app.name)}`;
+    btn.addEventListener('click', () => openTvApp(app));
+    appsRibbon.appendChild(btn);
+  });
 }
 
 function renderAppsGrid() {
@@ -747,39 +863,41 @@ function renderAppsGrid() {
     btn.type = 'button';
     btn.className = 'app-card';
     btn.innerHTML = `
-      <span class="app-squircle" style="background: linear-gradient(145deg, ${app.color}, ${app.color2 || '#1c1c1e'});">${escapeHtml(app.badge)}</span>
+      <span class="app-squircle" style="background: linear-gradient(145deg, ${escapeHtml(app.color)}, ${escapeHtml(app.color2 || '#1c1c1e')});">${escapeHtml(app.badge)}</span>
       <span class="app-info">
         <span class="app-title">${escapeHtml(app.name)}</span>
         <span class="app-sub">
-          ${app.verified ? '<span class="verified-dot"></span>Instalada' : 'Catálogo Tizen'}
+          ${app.verified ? '<span class="verified-dot"></span>Vinculada' : 'Catálogo Tizen'}
           ${app.version ? `· v${escapeHtml(app.version.split('.')[0])}` : ''}
         </span>
       </span>
     `;
-    btn.addEventListener('click', async () => {
-      feedbackPulse(true);
-      showToast(`Abriendo ${app.name} en mía TV...`);
-      await tvClient.launchApp(app.appId, app.actionType);
-    });
+    btn.addEventListener('click', () => openTvApp(app));
     appsGrid.appendChild(btn);
   });
 }
 
 appSearchInput.addEventListener('input', renderAppsGrid);
 document.getElementById('syncAppsBtn').addEventListener('click', () => {
-  feedbackPulse(false); tvClient.requestInstalledApps(); showToast('Sincronizando apps con mía TV...');
+  feedbackPulse(false);
+  tvClient.requestInstalledApps(false);
+  showToast('Sincronizando apps con mía TV...');
 });
 document.getElementById('openUrlForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const url = document.getElementById('tvUrlInput').value.trim();
   if (!url) return;
-  feedbackPulse(true); tvClient.openUrl(url); showToast('Abriendo sitio web en mía TV...');
+  feedbackPulse(true);
+  tvClient.openUrl(url);
+  showToast('Abriendo sitio web en mía TV...');
 });
 document.getElementById('customAppForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const id = document.getElementById('customAppIdInput').value.trim();
   if (!id) return;
-  feedbackPulse(true); showToast(`Lanzando ${id}...`); await tvClient.launchApp(id, 'NATIVE_LAUNCH');
+  feedbackPulse(true);
+  showToast(`Lanzando ${id}...`);
+  await tvClient.launchApp(id, 'DEEP_LINK');
 });
 
 // ── KEYBOARD & DIRECT CHANNEL DIAL ─────────────────────────────
@@ -860,66 +978,6 @@ function startSleepTimer(minutes) {
 sleepChips.forEach((c) => c.addEventListener('click', () => startSleepTimer(Number(c.dataset.minutes))));
 cancelSleepBtn.addEventListener('click', () => cancelSleepTimer(false));
 
-// ── SHORTCUTS / MACROS ─────────────────────────────────────────
-function renderMacros() {
-  macrosList.innerHTML = '';
-  appState.macros.forEach((macro) => {
-    const card = document.createElement('div');
-    card.className = 'macro-card';
-    card.innerHTML = `
-      <div>
-        <div class="macro-name">${escapeHtml(macro.name)}</div>
-        <div class="macro-desc">${escapeHtml(macro.description || `${macro.steps.length} acción(es)`)}</div>
-      </div>
-      <div class="macro-actions">
-        <button class="macro-run-btn" type="button">Ejecutar</button>
-        <button class="macro-del-btn" type="button" aria-label="Eliminar">✕</button>
-      </div>
-    `;
-    const runBtn = card.querySelector('.macro-run-btn');
-    runBtn.addEventListener('click', async () => {
-      feedbackPulse(true); runBtn.disabled = true; runBtn.textContent = 'En curso…';
-      await tvClient.runMacro(macro.steps, (idx, total, step) => { if (step) showToast(`${macro.name} (${idx + 1}/${total})`); });
-      runBtn.disabled = false; runBtn.textContent = 'Ejecutar'; showToast(`Atajo "${macro.name}" completado`);
-    });
-    card.querySelector('.macro-del-btn').addEventListener('click', () => {
-      appState.macros = appState.macros.filter((m) => m.id !== macro.id);
-      saveState(); renderMacros(); showToast('Atajo eliminado');
-    });
-    macrosList.appendChild(card);
-  });
-}
-
-const macroSheetBackdrop = document.getElementById('macroSheetBackdrop');
-const macroStepsPreview = document.getElementById('macroStepsPreview');
-function renderDraftMacroSteps() {
-  if (!draftMacroSteps.length) { macroStepsPreview.innerHTML = '<span class="ios-card-sub">Agrega 1 o más pasos.</span>'; return; }
-  macroStepsPreview.innerHTML = '';
-  draftMacroSteps.forEach((s, i) => {
-    const b = document.createElement('span'); b.className = 'step-badge'; b.textContent = `${i + 1}. ${s.label}`;
-    macroStepsPreview.appendChild(b);
-  });
-}
-document.getElementById('openMacroModalBtn').addEventListener('click', () => {
-  draftMacroSteps = []; document.getElementById('newMacroForm').reset(); renderDraftMacroSteps(); macroSheetBackdrop.classList.remove('hidden');
-});
-document.getElementById('closeMacroSheetBtn').addEventListener('click', () => macroSheetBackdrop.classList.add('hidden'));
-macroSheetBackdrop.addEventListener('click', (e) => { if (e.target === macroSheetBackdrop) macroSheetBackdrop.classList.add('hidden'); });
-document.getElementById('addMacroStepBtn').addEventListener('click', () => {
-  const sel = document.getElementById('macroStepSelect');
-  const [type, value] = sel.value.split(':');
-  draftMacroSteps.push({ type, value, label: sel.options[sel.selectedIndex].text, delay: type === 'app' ? 1400 : 350 });
-  renderDraftMacroSteps(); feedbackPulse(false);
-});
-document.getElementById('newMacroForm').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const name = document.getElementById('macroNameInput').value.trim();
-  const description = document.getElementById('macroDescInput').value.trim();
-  if (!name || !draftMacroSteps.length) { showToast('Agrega nombre y al menos 1 paso'); return; }
-  appState.macros.unshift({ id: `macro-${Date.now()}`, name, description: description || `${draftMacroSteps.length} pasos`, steps: [...draftMacroSteps] });
-  saveState(); renderMacros(); macroSheetBackdrop.classList.add('hidden'); showToast(`Atajo "${name}" guardado`);
-});
-
 // ── TRANSPORT MODE, PROFILES & SETTINGS ────────────────────────
 const transportPills = document.querySelectorAll('.transport-pill');
 const panelLocalCert = document.getElementById('panelLocalCert');
@@ -928,7 +986,6 @@ const panelSmartThings = document.getElementById('panelSmartThings');
 function syncTransportUI() {
   const mode = getActiveProfile().transport || 'auto';
   transportPills.forEach((p) => p.classList.toggle('active', p.dataset.transport === mode));
-  // En 'auto' (Híbrido Eterno) se muestran ambos paneles (Auto-Encendido SmartThings + Wi-Fi :8002)
   panelLocalCert.classList.toggle('hidden', mode === 'smartthings');
   panelSmartThings.classList.toggle('hidden', mode === 'local');
 }
@@ -998,7 +1055,7 @@ document.getElementById('cfgProtocol').addEventListener('change', (e) => {
   document.getElementById('cfgPort').value = e.target.value === 'wss' ? 8002 : 8001;
 });
 document.getElementById('clearTokenBtn').addEventListener('click', () => {
-  const p = getActiveProfile(); p.token = ''; saveState(); renderSettingsForm(); showToast('Token limpiado');
+  const p = getActiveProfile(); p.token = ''; p.pairedForever = false; saveState(); renderSettingsForm(); showToast('Token limpiado');
 });
 document.getElementById('addTvProfileBtn').addEventListener('click', () => {
   const id = `tv-${Date.now()}`;
@@ -1030,6 +1087,7 @@ async function applyWakeLock(enabled) {
   } catch (_) {}
 }
 function syncPrefsUI() {
+  applyTheme(appState.prefs.theme || 'light');
   prefDemoMode.checked = appState.prefs.demoMode;
   prefHaptics.checked = appState.prefs.haptics;
   prefSound.checked = appState.prefs.sound;
@@ -1065,7 +1123,7 @@ document.getElementById('settingsConnectBtn').addEventListener('click', () => {
   showToast(`Conectando a ${getActiveProfile().name}...`);
 });
 document.getElementById('sheetSmartThingsBtn').addEventListener('click', () => {
-  const p = getActiveProfile(); p.transport = 'smartthings'; saveState(); applyActiveProfile(false); closeConnectSheet(); switchTab('settings', 4);
+  const p = getActiveProfile(); p.transport = 'smartthings'; saveState(); applyActiveProfile(false); closeConnectSheet(); switchTab('settings', 3);
   showToast('Modo SmartThings seleccionado');
 });
 sheetDemoBtn.addEventListener('click', () => {
@@ -1123,14 +1181,13 @@ function escapeHtml(str) {
 bindRemoteButtons();
 syncPrefsUI();
 applyActiveProfile(false);
+renderAppsRibbon();
 renderAppsGrid();
 renderTextHistory();
-renderMacros();
 renderLogs(tvClient.logs);
 updateInstallUI();
 
 async function bootstrapEternalState() {
-  // Si localStorage perdió el token o PAT, lo restauramos automáticamente desde IndexedDB
   const cur = getActiveProfile();
   if (!cur.token && !cur.smartThingsPat) {
     const backup = await idbRead();
@@ -1139,7 +1196,8 @@ async function bootstrapEternalState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (_) {}
       syncPrefsUI();
       applyActiveProfile(false);
-      renderMacros();
+      renderAppsRibbon();
+      renderAppsGrid();
       renderTextHistory();
     }
   }

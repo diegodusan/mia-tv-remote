@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mia-tv-daylight-v5';
+const CACHE_NAME = 'mia-tv-remote-v6';
 const ASSETS = [
   './',
   './index.html',

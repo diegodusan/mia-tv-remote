@@ -1,13 +1,16 @@
 /**
- * Samsung Tizen Smart TV — Motor Híbrido Eterno (Local WSS + SmartThings Auto-Wake)
+ * Samsung Tizen Smart TV — Motor Híbrido Eterno (Local WSS + SmartThings)
  *
  * Modos de transporte:
  *  - 'auto' (Predeterminado · Híbrido Eterno):
  *      * Vinculación única en Wi-Fi (guarda token para siempre).
  *      * Reconexión silenciosa infinita: si el TV está apagado entra en estado "standby"
  *        (nunca pide certificado de nuevo) y reconecta solo en <2s apenas enciende.
- *      * Si vinculas SmartThings 1 sola vez, al pulsar Encender (🔴) en standby
- *        despierta físicamente a mía TV por la nube oficial y luego pasa solo a Wi-Fi local.
+ *      * Si vinculas SmartThings 1 sola vez:
+ *          - Al pulsar Encender (🔴) en standby despierta físicamente a mía TV.
+ *          - Los cambios directos de HDMI (HDMI 1/2/3 y TV Vivo) funcionan 100% exactos
+ *            usando samsungvd.mediaInputSource / mediaInputSource.
+ *          - Las aplicaciones tienen respaldo instantáneo vía custom.launchapp.
  *  - 'local': Solo Wi-Fi local WSS (:8002) con reconexión eterna en standby.
  *  - 'smartthings': Solo SmartThings Cloud (0 certificados, funciona desde cualquier red).
  *
@@ -52,73 +55,245 @@ export const DEFAULT_MIA_TV = {
   }
 };
 
+/**
+ * Catálogo oficial para Samsung Tizen 2024 (QN75Q60DAKXZL).
+ * Nota clave Tizen:
+ *  - Las apps de streaming (app_type === 2) requieren actionType: 'DEEP_LINK' por WebSocket
+ *    (ed.apps.launch) con metaTag: '', y también aceptan POST REST :8002 y SmartThings custom.launchapp.
+ *  - Las apps nativas del sistema (app_type === 4, ej: navegador) usan 'NATIVE_LAUNCH'.
+ */
 export const VERIFIED_APPS = [
-  { appId: '3201907018807', name: 'Netflix', version: '80.24.16020', verified: true, actionType: 'NATIVE_LAUNCH', color: '#E50914', color2: '#8B0000', badge: 'N', category: 'streaming' },
-  { appId: '111299001912', name: 'YouTube', version: '2.1.527', verified: true, actionType: 'NATIVE_LAUNCH', color: '#FF0033', color2: '#99001E', badge: '▶', category: 'streaming' },
-  { appId: '3201910019365', name: 'Prime Video', version: '5.3.22', verified: true, actionType: 'NATIVE_LAUNCH', color: '#00A8E1', color2: '#005689', badge: 'prime', category: 'streaming' },
-  { appId: '3201901017640', name: 'Disney+', version: '26.4.0', verified: true, actionType: 'NATIVE_LAUNCH', color: '#1A5CFF', color2: '#0A1E66', badge: 'D+', category: 'streaming' },
-  { appId: '3202301029760', name: 'HBO Max', version: '22.1.0', verified: true, actionType: 'NATIVE_LAUNCH', color: '#8B5CF6', color2: '#3B0764', badge: 'MAX', category: 'streaming' },
-  { appId: '3201606009684', name: 'Spotify', version: '2.1.71', verified: true, actionType: 'NATIVE_LAUNCH', color: '#1DB954', color2: '#0C5926', badge: '♫', category: 'music' },
-  { appId: '3201807016597', name: 'Apple TV', version: '', verified: false, actionType: 'NATIVE_LAUNCH', color: '#3A3A3C', color2: '#1C1C1E', badge: 'tv+', category: 'streaming' },
-  { appId: '3201909019271', name: 'Samsung TV Plus', version: '', verified: false, actionType: 'NATIVE_LAUNCH', color: '#0A84FF', color2: '#004099', badge: 'TV+', category: 'live' },
-  { appId: '3202203026841', name: 'Twitch', version: '', verified: false, actionType: 'NATIVE_LAUNCH', color: '#9146FF', color2: '#4C1D95', badge: 'TW', category: 'live' },
-  { appId: '3201512006963', name: 'Plex', version: '', verified: false, actionType: 'NATIVE_LAUNCH', color: '#E5A00D', color2: '#7C4F00', badge: 'PLX', category: 'media' },
-  { appId: '3202104023482', name: 'Crunchyroll', version: '', verified: false, actionType: 'NATIVE_LAUNCH', color: '#F47521', color2: '#9A3412', badge: 'CR', category: 'streaming' },
-  { appId: '3202011022131', name: 'ViX', version: '', verified: false, actionType: 'NATIVE_LAUNCH', color: '#FF5500', color2: '#992A00', badge: 'ViX', category: 'streaming' },
-  { appId: '3201710015037', name: 'Galería', version: '', verified: false, actionType: 'NATIVE_LAUNCH', color: '#FF375F', color2: '#881337', badge: 'GAL', category: 'system' },
-  { appId: '3201907018784', name: 'TikTok', version: '', verified: false, actionType: 'NATIVE_LAUNCH', color: '#25F4EE', color2: '#FE2C55', badge: 'TT', category: 'social' }
+  {
+    appId: '3201907018807',
+    altIds: ['11101200001'],
+    name: 'Netflix',
+    shortName: 'Netflix',
+    version: '80.24.16020',
+    verified: true,
+    pinned: true,
+    actionType: 'DEEP_LINK',
+    color: '#E50914',
+    color2: '#8B0000',
+    badge: 'N',
+    category: 'streaming'
+  },
+  {
+    appId: '111299001912',
+    altIds: ['9Ur5IzDKqV.TizenYouTube'],
+    name: 'YouTube',
+    shortName: 'YouTube',
+    version: '2.1.527',
+    verified: true,
+    pinned: true,
+    actionType: 'DEEP_LINK',
+    color: '#FF0033',
+    color2: '#99001E',
+    badge: '▶',
+    category: 'streaming'
+  },
+  {
+    appId: '3201910019365',
+    altIds: ['3201512006785'],
+    name: 'Prime Video',
+    shortName: 'Prime',
+    version: '5.3.22',
+    verified: true,
+    pinned: true,
+    actionType: 'DEEP_LINK',
+    color: '#00A8E1',
+    color2: '#005689',
+    badge: 'P',
+    category: 'streaming'
+  },
+  {
+    appId: '3201901017640',
+    altIds: ['3202204027038', 'MCmYXNxgcu.DisneyPlus'],
+    name: 'Disney+',
+    shortName: 'Disney+',
+    version: '26.4.0',
+    verified: true,
+    pinned: true,
+    actionType: 'DEEP_LINK',
+    color: '#1A5CFF',
+    color2: '#0A1E66',
+    badge: 'D+',
+    category: 'streaming'
+  },
+  {
+    appId: '3202301029760',
+    altIds: ['3201601007230'],
+    name: 'Max',
+    shortName: 'Max',
+    version: '22.1.0',
+    verified: true,
+    pinned: true,
+    actionType: 'DEEP_LINK',
+    color: '#7C3AED',
+    color2: '#3B0764',
+    badge: 'M',
+    category: 'streaming'
+  },
+  {
+    appId: '3201606009684',
+    altIds: ['111299001705'],
+    name: 'Spotify',
+    shortName: 'Spotify',
+    version: '2.1.71',
+    verified: true,
+    pinned: true,
+    actionType: 'DEEP_LINK',
+    color: '#1DB954',
+    color2: '#0C5926',
+    badge: '♫',
+    category: 'music'
+  },
+  {
+    appId: '3201807016597',
+    altIds: [],
+    name: 'Apple TV',
+    shortName: 'Apple TV',
+    version: '',
+    verified: false,
+    pinned: false,
+    actionType: 'DEEP_LINK',
+    color: '#3A3A3C',
+    color2: '#1C1C1E',
+    badge: 'tv+',
+    category: 'streaming'
+  },
+  {
+    appId: '3201909019271',
+    altIds: [],
+    name: 'Samsung TV Plus',
+    shortName: 'TV Plus',
+    version: '',
+    verified: false,
+    pinned: false,
+    actionType: 'DEEP_LINK',
+    color: '#0A84FF',
+    color2: '#004099',
+    badge: 'TV+',
+    category: 'live'
+  },
+  {
+    appId: '3202203026841',
+    altIds: [],
+    name: 'Twitch',
+    shortName: 'Twitch',
+    version: '',
+    verified: false,
+    pinned: false,
+    actionType: 'DEEP_LINK',
+    color: '#9146FF',
+    color2: '#4C1D95',
+    badge: 'TW',
+    category: 'live'
+  },
+  {
+    appId: '3201512006963',
+    altIds: [],
+    name: 'Plex',
+    shortName: 'Plex',
+    version: '',
+    verified: false,
+    pinned: false,
+    actionType: 'DEEP_LINK',
+    color: '#E5A00D',
+    color2: '#7C4F00',
+    badge: 'PLX',
+    category: 'media'
+  },
+  {
+    appId: '3202104023482',
+    altIds: [],
+    name: 'Crunchyroll',
+    shortName: 'Crunchy',
+    version: '',
+    verified: false,
+    pinned: false,
+    actionType: 'DEEP_LINK',
+    color: '#F47521',
+    color2: '#9A3412',
+    badge: 'CR',
+    category: 'streaming'
+  },
+  {
+    appId: '3202011022131',
+    altIds: [],
+    name: 'ViX',
+    shortName: 'ViX',
+    version: '',
+    verified: false,
+    pinned: false,
+    actionType: 'DEEP_LINK',
+    color: '#FF5500',
+    color2: '#992A00',
+    badge: 'ViX',
+    category: 'streaming'
+  },
+  {
+    appId: '3201710014981',
+    altIds: [],
+    name: 'Paramount+',
+    shortName: 'Paramount',
+    version: '',
+    verified: false,
+    pinned: false,
+    actionType: 'DEEP_LINK',
+    color: '#0064FF',
+    color2: '#002E8A',
+    badge: 'P+',
+    category: 'streaming'
+  },
+  {
+    appId: 'org.tizen.browser',
+    altIds: [],
+    name: 'Internet Samsung',
+    shortName: 'Web',
+    version: '',
+    verified: false,
+    pinned: false,
+    actionType: 'NATIVE_LAUNCH',
+    color: '#2563EB',
+    color2: '#1D4ED8',
+    badge: 'WEB',
+    category: 'system'
+  },
+  {
+    appId: '3201710015037',
+    altIds: [],
+    name: 'Galería',
+    shortName: 'Galería',
+    version: '',
+    verified: false,
+    pinned: false,
+    actionType: 'NATIVE_LAUNCH',
+    color: '#FF375F',
+    color2: '#881337',
+    badge: 'GAL',
+    category: 'system'
+  },
+  {
+    appId: '3201907018784',
+    altIds: [],
+    name: 'TikTok',
+    shortName: 'TikTok',
+    version: '',
+    verified: false,
+    pinned: false,
+    actionType: 'DEEP_LINK',
+    color: '#25F4EE',
+    color2: '#FE2C55',
+    badge: 'TT',
+    category: 'social'
+  }
 ];
 
-export const DEFAULT_MACROS = [
-  {
-    id: 'macro-netflix-night',
-    name: 'Noche de Netflix',
-    icon: 'film',
-    description: 'Abre Netflix y baja el volumen 2 puntos',
-    steps: [
-      { type: 'app', value: '3201907018807', label: 'Abrir Netflix', delay: 1200 },
-      { type: 'key', value: 'KEY_VOLDOWN', label: 'Volumen −', delay: 260 },
-      { type: 'key', value: 'KEY_VOLDOWN', label: 'Volumen −', delay: 260 }
-    ]
-  },
-  {
-    id: 'macro-youtube-music',
-    name: 'YouTube Rápido',
-    icon: 'play',
-    description: 'Lanza YouTube directo en 4K',
-    steps: [{ type: 'app', value: '111299001912', label: 'Abrir YouTube', delay: 1600 }]
-  },
-  {
-    id: 'macro-spotify-chill',
-    name: 'Música en Spotify',
-    icon: 'music',
-    description: 'Abre Spotify en mía TV',
-    steps: [{ type: 'app', value: '3201606009684', label: 'Abrir Spotify', delay: 1400 }]
-  },
-  {
-    id: 'macro-mute-pause',
-    name: 'Pausa y Silencio',
-    icon: 'pause',
-    description: 'Pausa el contenido y silencia el televisor',
-    steps: [
-      { type: 'key', value: 'KEY_PAUSE', label: 'Pausar', delay: 250 },
-      { type: 'key', value: 'KEY_MUTE', label: 'Silenciar', delay: 200 }
-    ]
-  },
-  {
-    id: 'macro-hdmi1',
-    name: 'Saltar a HDMI 1',
-    icon: 'hdmi',
-    description: 'Cambia instantáneamente a la entrada HDMI 1',
-    steps: [{ type: 'key', value: 'KEY_HDMI1', label: 'HDMI 1', delay: 200 }]
-  },
-  {
-    id: 'macro-hdmi2',
-    name: 'Saltar a HDMI 2',
-    icon: 'hdmi',
-    description: 'Cambia instantáneamente a la entrada HDMI 2',
-    steps: [{ type: 'key', value: 'KEY_HDMI2', label: 'HDMI 2', delay: 200 }]
-  }
+export const HDMI_SOURCES = [
+  { id: 'HDMI1', label: 'HDMI 1', localKey: 'KEY_HDMI1' },
+  { id: 'HDMI2', label: 'HDMI 2', localKey: 'KEY_HDMI2' },
+  { id: 'HDMI3', label: 'HDMI 3', localKey: 'KEY_HDMI3' },
+  { id: 'digitalTv', label: 'TV Vivo', localKey: 'KEY_TV' }
 ];
 
 export function utf8ToBase64(str) {
@@ -149,12 +324,12 @@ function mapKeyToSmartThingsCommand(keyCode) {
     case 'KEY_STOP': return { component: 'main', capability: 'mediaPlayback', command: 'stop' };
     case 'KEY_REWIND': return { component: 'main', capability: 'mediaPlayback', command: 'rewind' };
     case 'KEY_FF': return { component: 'main', capability: 'mediaPlayback', command: 'fastForward' };
-    case 'KEY_HDMI1': return { component: 'main', capability: 'mediaInputSource', command: 'setInputSource', arguments: ['HDMI1'] };
-    case 'KEY_HDMI2': return { component: 'main', capability: 'mediaInputSource', command: 'setInputSource', arguments: ['HDMI2'] };
-    case 'KEY_HDMI3': return { component: 'main', capability: 'mediaInputSource', command: 'setInputSource', arguments: ['HDMI3'] };
-    case 'KEY_HDMI4': return { component: 'main', capability: 'mediaInputSource', command: 'setInputSource', arguments: ['HDMI4'] };
+    case 'KEY_HDMI1': return { component: 'main', capability: 'samsungvd.mediaInputSource', command: 'setInputSource', arguments: ['HDMI1'] };
+    case 'KEY_HDMI2': return { component: 'main', capability: 'samsungvd.mediaInputSource', command: 'setInputSource', arguments: ['HDMI2'] };
+    case 'KEY_HDMI3': return { component: 'main', capability: 'samsungvd.mediaInputSource', command: 'setInputSource', arguments: ['HDMI3'] };
+    case 'KEY_HDMI4': return { component: 'main', capability: 'samsungvd.mediaInputSource', command: 'setInputSource', arguments: ['HDMI4'] };
     case 'KEY_DTV':
-    case 'KEY_TV': return { component: 'main', capability: 'mediaInputSource', command: 'setInputSource', arguments: ['digitalTv'] };
+    case 'KEY_TV': return { component: 'main', capability: 'samsungvd.mediaInputSource', command: 'setInputSource', arguments: ['digitalTv'] };
     case 'KEY_AMBIENT': return { component: 'main', capability: 'samsungvd.ambient', command: 'setAmbientOn' };
     default: return { component: 'main', capability: 'samsungvd.remoteControl', command: 'send', arguments: [keyCode.replace(/^KEY_/, '')] };
   }
@@ -178,6 +353,8 @@ export class SamsungTVClient {
     this.logs = [];
     this.maxLogs = 120;
     this.installedApps = [];
+    this.inputSourcesMap = [];
+    this.lastLaunchContext = null;
     this.callbacks = callbacks;
     this.lastPowerState = 'on';
   }
@@ -248,11 +425,13 @@ export class SamsungTVClient {
       return;
     }
 
-    // En modo 'auto' (Híbrido Eterno) o 'local': intentamos primero el canal local ultra-rápido (:8002).
     this._connectLocalWss(silent);
+    if (this.hasSmartThings()) {
+      this.refreshSmartThingsMetadata().catch(() => {});
+    }
   }
 
-  // ── SMARTTHINGS CLOUD API (DESPERTAR TV APAGADO + CONTROL SIN CERTIFICADOS) ──
+  // ── SMARTTHINGS CLOUD API (DESPERTAR TV + HDMI DIRECTO + APPS) ──
   async discoverSmartThingsDevices(pat) {
     const cleanPat = String(pat || '').trim();
     if (!cleanPat) throw new Error('Ingresa tu Personal Access Token de SmartThings.');
@@ -287,6 +466,33 @@ export class SamsungTVClient {
     return deviceId;
   }
 
+  async refreshSmartThingsMetadata() {
+    const pat = (this.profile.smartThingsPat || '').trim();
+    if (!pat) return null;
+    try {
+      const deviceId = await this._ensureSmartThingsDeviceId();
+      if (!deviceId) return null;
+      const res = await fetch(`https://api.smartthings.com/v1/devices/${encodeURIComponent(deviceId)}/status`, {
+        headers: { Authorization: `Bearer ${pat}` }
+      });
+      if (!res.ok) return null;
+      const st = await res.json();
+      const main = st?.components?.main || {};
+      const sw = main?.switch?.switch?.value;
+      if (sw) this.lastPowerState = sw;
+
+      // Detectar nombres reales de entradas HDMI configurados en mía TV
+      const mapVal = main?.['samsungvd.mediaInputSource']?.supportedInputSourcesMap?.value;
+      if (Array.isArray(mapVal) && mapVal.length) {
+        this.inputSourcesMap = mapVal;
+        if (this.callbacks.onInputSources) this.callbacks.onInputSources(mapVal);
+      }
+      return st;
+    } catch (_) {
+      return null;
+    }
+  }
+
   async _connectSmartThings() {
     const pat = (this.profile.smartThingsPat || '').trim();
     if (!pat) {
@@ -301,14 +507,9 @@ export class SamsungTVClient {
     this._log('SYS', 'Conectando vía Samsung SmartThings Cloud...');
 
     try {
-      const deviceId = await this._ensureSmartThingsDeviceId();
-      const statusRes = await fetch(`https://api.smartthings.com/v1/devices/${encodeURIComponent(deviceId)}/status`, {
-        headers: { Authorization: `Bearer ${pat}` }
-      });
-      if (!statusRes.ok) throw new Error(`Error al leer estado del TV (HTTP ${statusRes.status}).`);
-      const st = await statusRes.json();
+      const st = await this.refreshSmartThingsMetadata();
+      if (!st) throw new Error('No se pudo leer el estado de mía TV en SmartThings. Verifica tu token.');
       const sw = st?.components?.main?.switch?.switch?.value;
-      if (sw) this.lastPowerState = sw;
       this.activeChannel = 'cloud';
       this._log('RX', `SmartThings listo · Estado TV: ${sw || 'disponible'}`);
       this._setState(sw === 'off' ? 'standby' : 'connected', null);
@@ -331,7 +532,8 @@ export class SamsungTVClient {
         body: JSON.stringify({ commands })
       });
       if (!res.ok) {
-        this._log('ERR', `SmartThings HTTP ${res.status}`);
+        const bodyTxt = await res.text().catch(() => '');
+        this._log('ERR', `SmartThings HTTP ${res.status}${bodyTxt ? `: ${bodyTxt.slice(0, 90)}` : ''}`);
         return false;
       }
       this._log('RX', `[SmartThings OK] ${label}`);
@@ -377,7 +579,6 @@ export class SamsungTVClient {
       return { ok: true, method: 'cloud' };
     }
 
-    // En modo Híbrido: SmartThings ya encendió el TV; ahora reconectamos rápido al Wi-Fi local :8002
     this._scheduleEternalReconnect(2200);
     return { ok: true, method: 'hybrid_wake' };
   }
@@ -414,7 +615,6 @@ export class SamsungTVClient {
       return;
     }
 
-    // Timeout corto (4.5s) cuando ya estaba emparejado para detectar Standby rápido
     const timeoutMs = this.isPairedForever() ? 4500 : 12000;
     const openTimeout = setTimeout(() => {
       if (this.ws && this.ws.readyState === WebSocket.CONNECTING) {
@@ -455,6 +655,12 @@ export class SamsungTVClient {
         this.wakingUntil = 0;
         this._setState('connected', null);
         this._flushQueue();
+        // Sincronizar automáticamente la lista de apps instaladas en mía TV
+        setTimeout(() => {
+          if (this.ws && this.ws.readyState === WebSocket.OPEN) {
+            this.requestInstalledApps(true);
+          }
+        }, 450);
       } else if (evt === 'ms.channel.unauthorized') {
         this.profile.pairedForever = false;
         this._setState('error', {
@@ -472,12 +678,32 @@ export class SamsungTVClient {
           this.installedApps = list;
           if (this.callbacks.onInstalledApps) this.callbacks.onInstalledApps(list);
         }
+      } else if (evt === 'ms.error' && this.lastLaunchContext && Date.now() - this.lastLaunchContext.at < 4000) {
+        // Si Tizen rechazó el action_type (ej. DEEP_LINK vs NATIVE_LAUNCH), reintentamos automáticamente con el alterno
+        const ctx = this.lastLaunchContext;
+        if (!ctx.retriedAction) {
+          ctx.retriedAction = true;
+          const altAction = ctx.actionType === 'DEEP_LINK' ? 'NATIVE_LAUNCH' : 'DEEP_LINK';
+          this._log('SYS', `Reintentando App ${ctx.appId} con ${altAction}...`);
+          this._sendWsAppLaunch(ctx.appId, altAction, ctx.metaTag);
+        } else if (ctx.altIds && ctx.altIds.length > 0) {
+          const nextId = ctx.altIds.shift();
+          ctx.appId = nextId;
+          ctx.retriedAction = false;
+          this._log('SYS', `Probando ID alternativo de app: ${nextId}...`);
+          this._sendWsAppLaunch(nextId, 'DEEP_LINK', ctx.metaTag);
+        } else if (!ctx.triedCloud && this.hasSmartThings() && !ctx.metaTag) {
+          ctx.triedCloud = true;
+          this._log('SYS', `Respaldo SmartThings para App ${ctx.originalAppId}...`);
+          this._sendSmartThingsCommands(
+            [{ component: 'main', capability: 'custom.launchapp', command: 'launchApp', arguments: [ctx.originalAppId] }],
+            `APP CLOUD FALLBACK: ${ctx.originalAppId}`
+          );
+        }
       }
     };
 
-    this.ws.onerror = () => {
-      // Manejado limpiamente en onclose para distinguir Standby vs Primera conexión
-    };
+    this.ws.onerror = () => {};
 
     this.ws.onclose = (ev) => {
       clearTimeout(openTimeout);
@@ -487,9 +713,6 @@ export class SamsungTVClient {
       const wasConnected = this.state === 'connected';
       const isWss = url.startsWith('wss://');
 
-      // CASO 1: Ya estuvo vinculado antes ("Vinculación Única Eterna") ->
-      // Si el puerto local cerró, mía TV simplemente está APAGADO (standby) o cambiando de estado.
-      // Nunca pedimos certificado de nuevo; escuchamos silenciosamente hasta que encienda.
       if (this.isPairedForever() || wasConnected) {
         this.activeChannel = this.hasSmartThings() ? 'cloud' : 'none';
         if (Date.now() < this.wakingUntil) {
@@ -505,15 +728,12 @@ export class SamsungTVClient {
         return;
       }
 
-      // CASO 2: Aún nunca se ha vinculado en Wi-Fi, pero tiene SmartThings Cloud configurado
       if (this.isHybridAuto() && this.hasSmartThings()) {
         this._log('SYS', 'Wi-Fi local en reposo. Usando SmartThings Cloud automáticamente.');
         this._connectSmartThings();
         return;
       }
 
-      // CASO 3: Primera conexión en este celular y puerto :8002 rechazó rápido ->
-      // Puede ser primera confianza de certificado O el TV está apagado ahora mismo.
       if (ev.code === 1006 && isWss && elapsed < 3500) {
         this._setState('error', {
           code: 'cert_or_standby',
@@ -530,7 +750,6 @@ export class SamsungTVClient {
   _scheduleEternalReconnect(delayMs = 5500) {
     this._clearTimers();
     if (this.manualDisconnect || this.demoMode || this.isCloudOnly()) return;
-    // Solo reconectar si la pestaña está visible (ahorra batería y reconecta al instante al abrir la app)
     this.reconnectTimer = setTimeout(() => {
       if (this.manualDisconnect || this.demoMode || this.state === 'connected') return;
       if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
@@ -591,18 +810,109 @@ export class SamsungTVClient {
     }
   }
 
+  /**
+   * Cambio de entrada HDMI / TV Vivo reparado para Samsung Tizen 2024 (QN75Q60D):
+   * - Tizen 2024 ignora KEY_HDMI1..3 por WebSocket local.
+   * - Si SmartThings está configurado (incluso en modo Híbrido Wi-Fi!), ejecuta
+   *   samsungvd.mediaInputSource -> setInputSource (con fallback a mediaInputSource).
+   * - En modo 'cycle' envía KEY_HDMI (ciclo nativo HDMI por Wi-Fi local).
+   * - Sin SmartThings, para 'digitalTv' envía KEY_TV + KEY_DTV; para HDMI 1/2/3 abre
+   *   el selector de Fuentes (KEY_SOURCE) tras intentar el código local para que
+   *   nunca quede "muerto" el botón.
+   */
+  async switchInput(sourceId) {
+    const target = String(sourceId || '').trim();
+    if (!target) return { ok: false, method: 'invalid' };
+
+    if (this.demoMode) {
+      this._log('TX', `[DEMO] CAMBIAR ENTRADA -> ${target}`);
+      return { ok: true, method: 'demo' };
+    }
+
+    // Ciclo HDMI nativo (KEY_HDMI)
+    if (target === 'cycle') {
+      const res = await this.sendKey('KEY_HDMI', 'Click');
+      return { ok: res.ok, method: 'cycle' };
+    }
+
+    // Menú de Fuentes (KEY_SOURCE — 100% soportado en Tizen 2024)
+    if (target === 'source_menu') {
+      const res = await this.sendKey('KEY_SOURCE', 'Click');
+      return { ok: res.ok, method: 'source_menu' };
+    }
+
+    // 1) Ruta directa oficial para Tizen 2024: SmartThings Input Source (funciona incluso con Wi-Fi local activo!)
+    if (this.hasSmartThings()) {
+      let ok = await this._sendSmartThingsCommands(
+        [{ component: 'main', capability: 'samsungvd.mediaInputSource', command: 'setInputSource', arguments: [target] }],
+        `INPUT ${target} (samsungvd)`
+      );
+      if (!ok) {
+        ok = await this._sendSmartThingsCommands(
+          [{ component: 'main', capability: 'mediaInputSource', command: 'setInputSource', arguments: [target] }],
+          `INPUT ${target} (mediaInputSource)`
+        );
+      }
+      if (ok) return { ok: true, method: 'smartthings' };
+    }
+
+    // 2) Fallback Wi-Fi Local sin SmartThings
+    const isLocalReady = this.ws && this.ws.readyState === WebSocket.OPEN && this.state === 'connected';
+    if (!isLocalReady) {
+      this.connect(true);
+      return { ok: false, method: 'offline' };
+    }
+
+    if (target === 'digitalTv') {
+      this._sendRaw({
+        method: 'ms.remote.control',
+        params: { Cmd: 'Click', DataOfCmd: 'KEY_TV', Option: 'false', TypeOfRemote: 'SendRemoteKey' }
+      }, 'TV VIVO (KEY_TV)');
+      setTimeout(() => {
+        this._sendRaw({
+          method: 'ms.remote.control',
+          params: { Cmd: 'Click', DataOfCmd: 'KEY_DTV', Option: 'false', TypeOfRemote: 'SendRemoteKey' }
+        }, 'TV VIVO (KEY_DTV)');
+      }, 180);
+      return { ok: true, method: 'local_tv' };
+    }
+
+    // Para HDMI1 / HDMI2 / HDMI3 sin SmartThings:
+    // Enviamos el código discreto por si el firmware lo acepta y, tras 220ms, KEY_SOURCE
+    // para mostrar inmediatamente el selector de entradas en pantalla y no dejar el botón sin respuesta.
+    const discreteKey = `KEY_${target.toUpperCase()}`;
+    this._sendRaw({
+      method: 'ms.remote.control',
+      params: { Cmd: 'Click', DataOfCmd: discreteKey, Option: 'false', TypeOfRemote: 'SendRemoteKey' }
+    }, `INTENTO DISCRETO: ${discreteKey}`);
+    setTimeout(() => {
+      this._sendRaw({
+        method: 'ms.remote.control',
+        params: { Cmd: 'Click', DataOfCmd: 'KEY_SOURCE', Option: 'false', TypeOfRemote: 'SendRemoteKey' }
+      }, `SELECTOR FUENTES (KEY_SOURCE para ${target})`);
+    }, 240);
+
+    return { ok: true, method: 'local_source_picker' };
+  }
+
   async sendKey(keyCode, cmd = 'Click') {
     if (this.demoMode) {
       this._log('TX', `[DEMO] ${cmd}: ${keyCode}`);
       return { ok: true, via: 'demo' };
     }
 
+    // Interceptar teclas HDMI directas para enrutarlas por el motor inteligente de entradas
+    if (keyCode === 'KEY_HDMI1') return this.switchInput('HDMI1');
+    if (keyCode === 'KEY_HDMI2') return this.switchInput('HDMI2');
+    if (keyCode === 'KEY_HDMI3') return this.switchInput('HDMI3');
+    if (keyCode === 'KEY_HDMI4') return this.switchInput('HDMI4');
+    if (keyCode === 'KEY_DTV') return this.switchInput('digitalTv');
+
     const isLocalReady = this.ws && this.ws.readyState === WebSocket.OPEN && this.state === 'connected';
 
     // CASO ESPECIAL: BOTÓN DE ENCENDIDO (KEY_POWER)
     if (keyCode === 'KEY_POWER') {
       if (isLocalReady) {
-        // El TV está encendido en Wi-Fi local -> apagarlo directo
         this.lastPowerState = 'off';
         this._sendRaw({
           method: 'ms.remote.control',
@@ -610,11 +920,9 @@ export class SamsungTVClient {
         }, 'APAGAR TV (KEY_POWER)');
         return { ok: true, via: 'local' };
       }
-      // El TV está apagado (standby / desconectado) -> intentar encenderlo con SmartThings Cloud
       return await this.wakeUpTV();
     }
 
-    // Si el canal Wi-Fi local está conectado -> latencia instantánea (~15ms)
     if (isLocalReady) {
       this._sendRaw({
         method: 'ms.remote.control',
@@ -623,13 +931,11 @@ export class SamsungTVClient {
       return { ok: true, via: 'local' };
     }
 
-    // Fallback automático por SmartThings Cloud (si está configurado)
     if (this.hasSmartThings() && (this.isCloudOnly() || this.isHybridAuto())) {
       const ok = await this._sendSmartThingsCommands([mapKeyToSmartThingsCommand(keyCode)], keyCode);
       return { ok, via: 'cloud' };
     }
 
-    // Si no hay SmartThings, intenta reconectar local por si el TV acaba de encenderse
     this._sendRaw({
       method: 'ms.remote.control',
       params: { Cmd: cmd, DataOfCmd: keyCode, Option: 'false', TypeOfRemote: 'SendRemoteKey' }
@@ -666,19 +972,51 @@ export class SamsungTVClient {
     }, `MOUSE ${button}`);
   }
 
-  requestInstalledApps() {
+  requestInstalledApps(silent = false) {
     if (this.demoMode || this.isCloudOnly()) {
-      const simulated = VERIFIED_APPS.filter((a) => a.verified).map((a) => ({ appId: a.appId, name: a.name, app_type: 2 }));
+      const simulated = VERIFIED_APPS.filter((a) => a.verified).map((a) => ({
+        appId: a.appId,
+        name: a.name,
+        app_type: a.actionType === 'NATIVE_LAUNCH' ? 4 : 2
+      }));
       setTimeout(() => {
         this.installedApps = simulated;
-        if (this.callbacks.onInstalledApps) this.callbacks.onInstalledApps(simulated);
-      }, 260);
+        if (this.callbacks.onInstalledApps) this.callbacks.onInstalledApps(simulated, silent);
+      }, 240);
       return true;
     }
-    return this._sendRaw({ method: 'ms.channel.emit', params: { event: 'ed.installedApp.get', to: 'host' } }, 'Solicitar apps instaladas');
+    return this._sendRaw(
+      { method: 'ms.channel.emit', params: { event: 'ed.installedApp.get', to: 'host' } },
+      'Sincronizar apps instaladas (ed.installedApp.get)'
+    );
   }
 
-  async launchApp(appId, actionType = 'NATIVE_LAUNCH', metaTag = null) {
+  _sendWsAppLaunch(appId, actionType = 'DEEP_LINK', metaTag = null) {
+    const data = {
+      appId: String(appId),
+      action_type: actionType || 'DEEP_LINK',
+      metaTag: metaTag ? String(metaTag) : ''
+    };
+    return this._sendRaw(
+      { method: 'ms.channel.emit', params: { event: 'ed.apps.launch', to: 'host', data } },
+      `WS APP (${data.action_type}): ${appId}${metaTag ? ` [${metaTag}]` : ''}`
+    );
+  }
+
+  /**
+   * Lanza una app en mía TV combinando correctamente los canales de Samsung Tizen 2024:
+   *  1) Resuelve automáticamente el appId real y actionType (DEEP_LINK para apps de streaming,
+   *     NATIVE_LAUNCH para apps nativas/navegador) cruzando catálogo + apps sincronizadas del TV.
+   *  2) Si está en modo Cloud o fuera de Wi-Fi con SmartThings -> custom.launchapp.
+   *  3) En Wi-Fi local (:8002):
+   *       - Envía ed.apps.launch por WebSocket autenticado (con DEEP_LINK + metaTag: '').
+   *       - En paralelo despacha POST REST :8002/api/v2/applications/{id} como refuerzo
+   *         (sin bloquear ni cancelar el WebSocket!).
+   *       - Si el TV responde ms.error, reintenta automáticamente con el action_type alterno y altIds.
+   *       - Si SmartThings también está vinculado en modo Híbrido, envía respaldo custom.launchapp
+   *         cuando no hay metaTag para garantizar apertura en 1 toque.
+   */
+  async launchApp(appId, actionType = null, metaTag = null, options = {}) {
     const cleanId = String(appId || '').trim();
     if (!cleanId) return false;
 
@@ -687,39 +1025,69 @@ export class SamsungTVClient {
       return true;
     }
 
-    // Si estamos en Standby/Cloud y tenemos SmartThings, primero enciende/lanza vía Cloud
+    // Buscar definición sincronizada del TV o del catálogo verificado para asegurar actionType correcto
+    const syncedMatch = this.installedApps.find((a) => String(a.appId) === cleanId);
+    const catalogMatch = VERIFIED_APPS.find(
+      (a) => a.appId === cleanId || (Array.isArray(a.altIds) && a.altIds.includes(cleanId))
+    );
+
+    const resolvedAction = metaTag
+      ? (actionType || (cleanId === 'org.tizen.browser' ? 'NATIVE_LAUNCH' : 'DEEP_LINK'))
+      : (syncedMatch
+          ? (syncedMatch.app_type === 4 ? 'NATIVE_LAUNCH' : 'DEEP_LINK')
+          : (actionType || catalogMatch?.actionType || 'DEEP_LINK'));
+
+    const altIds = Array.isArray(options.altIds)
+      ? [...options.altIds]
+      : (catalogMatch?.altIds ? [...catalogMatch.altIds] : []);
+
     const isLocalReady = this.ws && this.ws.readyState === WebSocket.OPEN && this.state === 'connected';
-    if (!isLocalReady && this.hasSmartThings()) {
+
+    // Solo Cloud o TV fuera de Wi-Fi local con SmartThings
+    if (this.isCloudOnly() || (!isLocalReady && this.hasSmartThings())) {
       return this._sendSmartThingsCommands(
         [{ component: 'main', capability: 'custom.launchapp', command: 'launchApp', arguments: [cleanId] }],
-        `APP: ${cleanId}`
+        `APP: ${catalogMatch?.name || cleanId}`
       );
     }
 
-    const ip = (this.profile.ip || '192.168.1.13').trim();
-    const isHttpsPage = typeof window !== 'undefined' && window.location.protocol === 'https:';
-    const httpProto = isHttpsPage || (this.profile.protocol || 'wss') === 'wss' ? 'https' : 'http';
-    const port = httpProto === 'https' ? (Number(this.profile.port) || 8002) : 8001;
-    const restUrl = `${httpProto}://${ip}:${port}/api/v2/applications/${encodeURIComponent(cleanId)}`;
+    // Guardar contexto para auto-reintento inteligente si el TV devuelve ms.error
+    this.lastLaunchContext = {
+      originalAppId: cleanId,
+      appId: cleanId,
+      actionType: resolvedAction,
+      metaTag,
+      altIds,
+      retriedAction: false,
+      triedCloud: false,
+      at: Date.now()
+    };
 
-    let restDispatched = false;
+    // 1) WebSocket autenticado (canal principal Tizen 2024)
+    const wsSent = this._sendWsAppLaunch(cleanId, resolvedAction, metaTag);
+
+    // 2) Refuerzo REST :8002 (no bloquea ni suprime el WebSocket)
     if (!metaTag) {
-      try {
-        this._log('TX', `POST REST :${port} -> App ${cleanId}`);
-        await fetch(restUrl, { method: 'POST', mode: 'no-cors', cache: 'no-store' });
-        restDispatched = true;
-        this._log('RX', `POST enviado a mía TV (App ${cleanId})`);
-      } catch (err) {
-        this._log('ERR', `REST App Launch falló (${err.message})`);
+      const ip = (this.profile.ip || '192.168.1.13').trim();
+      const isHttpsPage = typeof window !== 'undefined' && window.location.protocol === 'https:';
+      const httpProto = isHttpsPage || (this.profile.protocol || 'wss') === 'wss' ? 'https' : 'http';
+      const port = httpProto === 'https' ? (Number(this.profile.port) || 8002) : 8001;
+      const restUrl = `${httpProto}://${ip}:${port}/api/v2/applications/${encodeURIComponent(cleanId)}`;
+
+      fetch(restUrl, { method: 'POST', mode: 'no-cors', cache: 'no-store' })
+        .then(() => this._log('RX', `Refuerzo REST :${port} enviado (${cleanId})`))
+        .catch(() => {});
+
+      // 3) Si el usuario además tiene SmartThings vinculado en Híbrido, usar custom.launchapp como garantía
+      if (this.hasSmartThings() && !wsSent) {
+        await this._sendSmartThingsCommands(
+          [{ component: 'main', capability: 'custom.launchapp', command: 'launchApp', arguments: [cleanId] }],
+          `APP FALLBACK: ${catalogMatch?.name || cleanId}`
+        );
       }
     }
 
-    if (metaTag || !restDispatched) {
-      const data = { appId: cleanId, action_type: metaTag ? 'DEEP_LINK' : (actionType || 'NATIVE_LAUNCH') };
-      if (metaTag) data.metaTag = String(metaTag);
-      this._sendRaw({ method: 'ms.channel.emit', params: { event: 'ed.apps.launch', to: 'host', data } }, `WS APP: ${cleanId}`);
-    }
-    return restDispatched;
+    return wsSent;
   }
 
   async sendKeyBurst(keyCode, count = 4, intervalMs = 135) {
@@ -760,18 +1128,6 @@ export class SamsungTVClient {
       /internet|browser/i.test(a.name || '') || /browser|internet/i.test(a.appId || '')
     );
     return this.launchApp(foundBrowser ? foundBrowser.appId : 'org.tizen.browser', 'NATIVE_LAUNCH', cleanUrl);
-  }
-
-  async runMacro(steps, onProgress) {
-    for (let i = 0; i < steps.length; i++) {
-      const step = steps[i];
-      if (onProgress) onProgress(i, steps.length, step);
-      if (step.type === 'key') await this.sendKey(step.value, 'Click');
-      else if (step.type === 'app') await this.launchApp(step.value, step.actionType || 'NATIVE_LAUNCH');
-      else if (step.type === 'text') this.sendText(step.value, true);
-      await new Promise((resolve) => setTimeout(resolve, Math.max(120, Number(step.delay) || 350)));
-    }
-    if (onProgress) onProgress(steps.length, steps.length, null);
   }
 
   _setState(state, error) {

@@ -1,6 +1,6 @@
 # mía TV — Control Remoto Apple OS (Samsung Smart TV)
 
-Control remoto web móvil (PWA) con estética **Apple OS / Liquid Glass**, animaciones de física elástica (*spring*), Dynamic Island reactiva, Clickwheel + Touchpad con estela luminosa en Canvas y soporte dual (**Wi-Fi Local WSS :8002** y **SmartThings Cloud sin certificados**).
+Control remoto web móvil (PWA) con estética **Apple OS / Liquid Glass**, **Modo Día y Modo Noche (OLED)**, animaciones de física elástica (*spring*), Dynamic Island reactiva, Clickwheel + Touchpad con estela luminosa en Canvas, lanzamiento de aplicaciones vinculado a Tizen 2024 (**WSS `ed.apps.launch` `DEEP_LINK` + REST `:8002` + SmartThings**), selector inteligente de entradas **HDMI** y soporte dual (**Wi-Fi Local WSS :8002** + **SmartThings Cloud**).
 
 Preconfigurado para **mía TV** (*Samsung 75" QLED Q60D 4K — `QN75Q60DAKXZL` · `192.168.1.13`*).
 
@@ -18,6 +18,6 @@ El repositorio ya incluye empaquetados los certificados públicos extraídos dir
 ### Dos modos de conexión integrados
 1. **Wi-Fi Local (`WSS :8002`) — Ultra baja latencia (~15ms):**
    - Por política de seguridad de Chrome y Safari en páginas HTTPS, cada celular nuevo debe confirmar el certificado autofirmado del televisor una sola vez (botón **Confiar en certificado local** o instalando `mia-tv-apple.mobileconfig`) y aceptar **“Permitir”** en `mía TV`.
-2. **SmartThings Cloud (`https://api.smartthings.com/v1`) — Cero certificados para cualquier celular:**
-   - Usa la API HTTPS oficial de Samsung con certificado público mundial: nadie tiene que aceptar avisos de certificado nunca y funciona desde cualquier red (incluso 4G/5G y para encender el TV desde apagado total).
-   - Solo pega tu Personal Access Token en **Ajustes → Modo de conexión → SmartThings Cloud**.
+2. **SmartThings Cloud (`https://api.smartthings.com/v1`) — Encendido desde Standby y salto directo HDMI:**
+   - Usa la API HTTPS oficial de Samsung (`samsungvd.mediaInputSource`, `custom.launchapp`, `switch`) para encender el TV apagado, cambiar directamente entre `HDMI 1 / 2 / 3 / TV Vivo` y respaldar el lanzamiento de aplicaciones.
+   - Solo pega tu Personal Access Token una sola vez en **Ajustes → Vinculación Única, HDMI Directo y Encendido**.

@@ -1,13 +1,13 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="theme-color" id="themeColorMeta" content="#FFFFFF" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" id="appleStatusBarMeta" content="default" />
   <meta name="apple-mobile-web-app-title" content="mía TV" />
-  <meta name="description" content="Control remoto móvil diurno estilo Apple OS para Samsung QLED mía TV (QN75Q60D). Instalable como App/WebAPK." />
+  <meta name="description" content="Control remoto móvil estilo Apple OS (Modo Día y Modo Noche) para Samsung QLED mía TV (QN75Q60D). Instalable como App/WebAPK." />
   <title>mía TV — Control Samsung</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
@@ -16,14 +16,14 @@
 </head>
 <body>
   <div class="app-shell" id="appShell">
-    <!-- BRIGHT DAYLIGHT SUNLIT BACKDROP -->
+    <!-- AMBIENT BACKDROP (ADAPTA ENTRE DÍA Y NOCHE) -->
     <div class="daylight-backdrop" aria-hidden="true">
       <div class="sun-glow glow-1"></div>
       <div class="sun-glow glow-2"></div>
       <div class="sun-glow glow-3"></div>
     </div>
 
-    <!-- TOP BAR + DAYLIGHT DYNAMIC PILL -->
+    <!-- TOP BAR + DYNAMIC PILL -->
     <header class="ios-header">
       <button class="day-circle-btn" id="quickConnectBtn" type="button" aria-label="Conectar a mía TV" title="Conectar">
         <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1.2" fill="currentColor" stroke="none"/></svg>
@@ -80,44 +80,31 @@
       <!-- ═══ TAB 1: CONTROL (MODO RÁPIDO + CONTROL COMPLETO) ═══ -->
       <section class="view active" id="view-remote" data-view="remote" aria-label="Control remoto principal">
 
-        <!-- LAYOUT SWITCHER: RÁPIDO vs COMPLETO -->
+        <!-- LAYOUT SWITCHER + MODO NOCHE + APP -->
         <div class="layout-switch-bar">
           <div class="ios-segmented two-col" id="layoutSegmented" role="tablist" aria-label="Tipo de control">
             <div class="segmented-glider two-col" id="layoutGlider" aria-hidden="true"></div>
             <button class="seg-btn active" data-remote-layout="quick" data-index="0" type="button">Control Rápido</button>
             <button class="seg-btn" data-remote-layout="full" data-index="1" type="button">Control Completo</button>
           </div>
-          <button class="install-chip-btn" id="headerInstallBtn" type="button" title="Instalar como App / APK">
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-            <span>App</span>
-          </button>
+          <div class="layout-bar-actions">
+            <button class="theme-toggle-btn" id="themeToggleBtn" type="button" aria-label="Activar modo noche" title="Cambiar modo día / noche">
+              <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+              <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+            </button>
+            <button class="install-chip-btn" id="headerInstallBtn" type="button" title="Instalar como App / APK">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>App</span>
+            </button>
+          </div>
         </div>
 
-        <!-- 1-TAP STREAMING APPS RIBBON (DIRECT FROM CONTROL!) -->
-        <div class="apps-ribbon" aria-label="Apps rápidas de mía TV">
-          <button class="app-pill" data-launch-app="3201907018807" data-app-name="Netflix" type="button">
-            <span class="app-pill-dot" style="background:#E50914">N</span>Netflix
-          </button>
-          <button class="app-pill" data-launch-app="111299001912" data-app-name="YouTube" type="button">
-            <span class="app-pill-dot" style="background:#FF0033">▶</span>YouTube
-          </button>
-          <button class="app-pill" data-launch-app="3201910019365" data-app-name="Prime Video" type="button">
-            <span class="app-pill-dot" style="background:#00A8E1">P</span>Prime
-          </button>
-          <button class="app-pill" data-launch-app="3201901017640" data-app-name="Disney+" type="button">
-            <span class="app-pill-dot" style="background:#1A5CFF">D+</span>Disney+
-          </button>
-          <button class="app-pill" data-launch-app="3202301029760" data-app-name="HBO Max" type="button">
-            <span class="app-pill-dot" style="background:#7C3AED">M</span>Max
-          </button>
-          <button class="app-pill" data-launch-app="3201606009684" data-app-name="Spotify" type="button">
-            <span class="app-pill-dot" style="background:#1DB954">♫</span>Spotify
-          </button>
-        </div>
+        <!-- 1-TAP STREAMING APPS RIBBON (VINCULADO DINÁMICAMENTE AL CATÁLOGO REAL DE MÍA TV) -->
+        <div class="apps-ribbon" id="appsRibbon" aria-label="Apps rápidas de mía TV"></div>
 
         <!-- QUICK UTILITY ROW -->
         <div class="ios-quick-row">
-          <button class="day-key-btn" data-key="KEY_SOURCE" data-label="Fuentes HDMI" type="button">
+          <button class="day-key-btn" data-key="KEY_SOURCE" data-label="Menú Fuentes" type="button">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="15" rx="3"/><path d="M10 11.5h9"/><path d="m14 8 4 3.5-4 3.5"/></svg>
             <span>Fuente</span>
           </button>
@@ -135,14 +122,16 @@
           </button>
         </div>
 
-        <!-- EXTRA FULL-REMOTE TOP BAR (ONLY IN FULL MODE) -->
-        <div class="full-only-block hidden" data-full-only>
-          <div class="hdmi-quick-row">
-            <button class="chip-key" data-key="KEY_HDMI1" data-label="HDMI 1" type="button">HDMI 1</button>
-            <button class="chip-key" data-key="KEY_HDMI2" data-label="HDMI 2" type="button">HDMI 2</button>
-            <button class="chip-key" data-key="KEY_HDMI3" data-label="HDMI 3" type="button">HDMI 3</button>
-            <button class="chip-key" data-key="KEY_DTV" data-label="TV Digital" type="button">TV Vivo</button>
-          </div>
+        <!-- SELECTOR HDMI SIEMPRE ACCESIBLE (MOTOR INTELIGENTE SMARTTHINGS + CICLO HDMI + FUENTES) -->
+        <div class="hdmi-strip" id="hdmiStrip" aria-label="Selector de entradas HDMI">
+          <button class="hdmi-chip" data-input-source="HDMI1" data-input-label="HDMI 1" type="button">HDMI 1</button>
+          <button class="hdmi-chip" data-input-source="HDMI2" data-input-label="HDMI 2" type="button">HDMI 2</button>
+          <button class="hdmi-chip" data-input-source="HDMI3" data-input-label="HDMI 3" type="button">HDMI 3</button>
+          <button class="hdmi-chip" data-input-source="digitalTv" data-input-label="TV Vivo" type="button">TV Vivo</button>
+          <button class="hdmi-chip tint-cycle" data-input-source="cycle" data-input-label="Siguiente HDMI" type="button" title="Alternar HDMI activo">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            <span>Ciclar</span>
+          </button>
         </div>
 
         <!-- PAD MODE SEGMENTED CONTROL -->
@@ -172,12 +161,12 @@
             <span>Salir</span>
           </button>
 
-          <!-- MODE 1: DAYLIGHT PRECISION CLICKWHEEL WITH CRISP CHEVRONS -->
+          <!-- MODE 1: PRECISION CLICKWHEEL -->
           <div class="clickwheel-wrap" id="padDpad">
             <div class="clickwheel" id="clickwheel">
               <div class="wheel-glow" id="wheelGlow" aria-hidden="true"></div>
               <svg class="wheel-ticks" viewBox="0 0 220 220" aria-hidden="true">
-                <circle cx="110" cy="110" r="102" fill="none" stroke="rgba(15,23,42,0.08)" stroke-width="1" stroke-dasharray="2 14.02"/>
+                <circle cx="110" cy="110" r="102" fill="none" stroke="var(--wheel-tick)" stroke-width="1" stroke-dasharray="2 14.02"/>
               </svg>
               <button class="wheel-dir wheel-up" data-key="KEY_UP" data-repeat="true" data-label="Arriba" type="button" aria-label="Arriba">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
@@ -197,7 +186,7 @@
             </div>
           </div>
 
-          <!-- MODE 2: DAYLIGHT GESTURE TRACKPAD -->
+          <!-- MODE 2: GESTURE TRACKPAD -->
           <div class="trackpad-wrap hidden" id="padGesture">
             <div class="day-trackpad" id="gestureSurface" aria-label="Panel táctil por gestos">
               <canvas class="trail-canvas" id="gestureCanvas"></canvas>
@@ -267,7 +256,7 @@
           </div>
         </div>
 
-        <!-- TURBO QUICK ACTIONS ROW (VOL -5 / +5, BACK HOLD CLOSE APP, SUBTITLES) -->
+        <!-- TURBO QUICK ACTIONS ROW -->
         <div class="turbo-strip">
           <button class="turbo-btn" id="volDownBurstBtn" type="button">Vol −5</button>
           <button class="turbo-btn" id="volUpBurstBtn" type="button">Vol +5</button>
@@ -339,7 +328,7 @@
         <div class="ios-page-title">
           <div>
             <h1>Apps</h1>
-            <p>Lanzamiento directo REST :8002 en mía TV</p>
+            <p>Vinculación directa WSS + REST en mía TV</p>
           </div>
           <button class="ios-pill-cta" id="syncAppsBtn" type="button">
             <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
@@ -423,63 +412,12 @@
         </div>
       </section>
 
-      <!-- ═══ TAB 4: ATAJOS & PRO ═══ -->
-      <section class="view" id="view-pro" data-view="pro" aria-label="Atajos y pro">
-        <div class="ios-page-title">
-          <div>
-            <h1>Atajos &amp; Pro</h1>
-            <p>Entradas HDMI, temporizador y escenas</p>
-          </div>
-          <button class="ios-pill-cta" id="openMacroModalBtn" type="button">+ Crear</button>
-        </div>
-
-        <div class="ios-group-header">ENTRADAS DIRECTAS</div>
-        <div class="ios-tile-grid-3">
-          <button class="day-action-tile" data-key="KEY_HDMI1" data-label="HDMI 1" type="button">HDMI 1</button>
-          <button class="day-action-tile" data-key="KEY_HDMI2" data-label="HDMI 2" type="button">HDMI 2</button>
-          <button class="day-action-tile" data-key="KEY_HDMI3" data-label="HDMI 3" type="button">HDMI 3</button>
-          <button class="day-action-tile" data-key="KEY_HDMI4" data-label="HDMI 4" type="button">HDMI 4</button>
-          <button class="day-action-tile" data-key="KEY_DTV" data-label="TV Digital" type="button">TV Digital</button>
-          <button class="day-action-tile tint-blue" data-key="KEY_SOURCE" data-label="Todas las fuentes" type="button">Fuentes</button>
-        </div>
-
-        <div class="ios-card">
-          <div class="ios-card-row">
-            <div>
-              <div class="ios-card-title">Temporizador de Apagado</div>
-              <p class="ios-card-sub" id="sleepTimerStatus">Apaga mía TV automáticamente al finalizar.</p>
-            </div>
-            <button class="ios-red-pill hidden" id="cancelSleepBtn" type="button">Cancelar</button>
-          </div>
-          <div class="timer-pills" id="sleepTimerChips">
-            <button class="timer-pill" data-minutes="15" type="button">15m</button>
-            <button class="timer-pill" data-minutes="30" type="button">30m</button>
-            <button class="timer-pill" data-minutes="45" type="button">45m</button>
-            <button class="timer-pill" data-minutes="60" type="button">60m</button>
-            <button class="timer-pill" data-minutes="90" type="button">90m</button>
-          </div>
-        </div>
-
-        <div class="ios-group-header">CONTROLES QLED Q60D</div>
-        <div class="ios-tile-grid-2">
-          <button class="day-action-tile" data-key="KEY_PMODE" data-label="Modo Imagen" type="button">Modo Imagen</button>
-          <button class="day-action-tile" data-key="KEY_SMODE" data-label="Modo Sonido" type="button">Modo Sonido</button>
-          <button class="day-action-tile" data-key="KEY_PICTURE_SIZE" data-label="Tamaño Pantalla" type="button">Tamaño Pantalla</button>
-          <button class="day-action-tile" data-key="KEY_AMBIENT" data-label="Modo Ambiente" type="button">Modo Ambiente</button>
-          <button class="day-action-tile" data-key="KEY_MULTI_VIEW" data-label="Multi View" type="button">Multi View</button>
-          <button class="day-action-tile" data-key="KEY_TOOLS" data-label="Herramientas" type="button">Herramientas</button>
-        </div>
-
-        <div class="ios-group-header">ATAJOS DE 1 TOQUE</div>
-        <div class="shortcuts-list" id="macrosList"></div>
-      </section>
-
-      <!-- ═══ TAB 5: AJUSTES, INSTALAR APP/APK Y RED ═══ -->
+      <!-- ═══ TAB 4: AJUSTES, INSTALAR APP/APK Y RED ═══ -->
       <section class="view" id="view-settings" data-view="settings" aria-label="Ajustes y red">
         <div class="ios-page-title">
           <div>
             <h1>Ajustes</h1>
-            <p>Instalación App/APK, certificados y red</p>
+            <p>Modo noche, instalación App/APK, HDMI y red</p>
           </div>
         </div>
 
@@ -496,6 +434,54 @@
               <span>4K UHD</span>
               <span>Tizen 2024</span>
             </div>
+          </div>
+        </div>
+
+        <!-- PREFERENCES (INCLUYE MODO NOCHE) -->
+        <div class="ios-group-header">APARIENCIA Y EXPERIENCIA</div>
+        <div class="ios-inset-list">
+          <label class="ios-switch-row">
+            <div><strong>Modo Noche</strong><small>Interfaz oscura OLED ideal para ver TV a oscuras</small></div>
+            <input class="ios-switch" type="checkbox" id="prefNightMode" />
+          </label>
+          <label class="ios-switch-row">
+            <div><strong>Modo Demo interactivo</strong><small>Simula mía TV para probar sin conexión</small></div>
+            <input class="ios-switch" type="checkbox" id="prefDemoMode" />
+          </label>
+          <label class="ios-switch-row">
+            <div><strong>Respuesta háptica (Taptic)</strong><small>Vibración suave al pulsar botones</small></div>
+            <input class="ios-switch" type="checkbox" id="prefHaptics" checked />
+          </label>
+          <label class="ios-switch-row">
+            <div><strong>Sonido cristalino</strong><small>Clic acústico sutil al interactuar</small></div>
+            <input class="ios-switch" type="checkbox" id="prefSound" />
+          </label>
+          <label class="ios-switch-row">
+            <div><strong>Mantener pantalla activa</strong><small>Evita el bloqueo mientras usas el control</small></div>
+            <input class="ios-switch" type="checkbox" id="prefWakeLock" />
+          </label>
+          <label class="ios-switch-row">
+            <div><strong>Modo zurdo</strong><small>Intercambia Volumen y Canales de lado</small></div>
+            <input class="ios-switch" type="checkbox" id="prefLeftHand" />
+          </label>
+        </div>
+
+        <!-- SLEEP TIMER -->
+        <div class="ios-group-header">TEMPORIZADOR DE APAGADO</div>
+        <div class="ios-card">
+          <div class="ios-card-row">
+            <div>
+              <div class="ios-card-title">Apagar mía TV automáticamente</div>
+              <p class="ios-card-sub" id="sleepTimerStatus">Apaga mía TV automáticamente al finalizar.</p>
+            </div>
+            <button class="ios-red-pill hidden" id="cancelSleepBtn" type="button">Cancelar</button>
+          </div>
+          <div class="timer-pills" id="sleepTimerChips">
+            <button class="timer-pill" data-minutes="15" type="button">15m</button>
+            <button class="timer-pill" data-minutes="30" type="button">30m</button>
+            <button class="timer-pill" data-minutes="45" type="button">45m</button>
+            <button class="timer-pill" data-minutes="60" type="button">60m</button>
+            <button class="timer-pill" data-minutes="90" type="button">90m</button>
           </div>
         </div>
 
@@ -516,12 +502,12 @@
         </div>
 
         <!-- TRANSPORT MODE -->
-        <div class="ios-group-header">VINCULACIÓN ÚNICA Y ENCENDIDO ETERNO</div>
+        <div class="ios-group-header">VINCULACIÓN ÚNICA, HDMI DIRECTO Y ENCENDIDO</div>
         <div class="ios-card">
           <div class="transport-pills three-col" id="transportPills">
             <button class="transport-pill active" data-transport="auto" type="button">
               <strong>Híbrido Eterno</strong>
-              <span>Wi-Fi + Encender</span>
+              <span>Wi-Fi + HDMI</span>
             </button>
             <button class="transport-pill" data-transport="local" type="button">
               <strong>Solo Wi-Fi</strong>
@@ -533,14 +519,13 @@
             </button>
           </div>
 
-          <!-- Always-On Wake-from-OFF SmartThings Binder (visible in auto & smartthings) -->
           <div class="transport-panel" id="panelSmartThings">
             <div class="wake-box">
               <div class="wake-box-head">
                 <span class="wake-badge">⚡</span>
                 <div>
-                  <strong>Encender mía TV incluso apagado (1 sola vez)</strong>
-                  <span>Cuando el TV está apagado cierra su Wi-Fi local (:8002). Vincula tu token SmartThings una vez para que el botón rojo lo despierte siempre.</span>
+                  <strong>Encender TV apagado + Salto directo HDMI 1/2/3</strong>
+                  <span>En Samsung Tizen 2024, vincular tu token SmartThings 1 sola vez habilita el encendido desde Standby, el cambio directo de HDMI 1/2/3 sin menú y respaldo extra para apps.</span>
                 </div>
               </div>
             </div>
@@ -618,31 +603,6 @@
           </form>
         </div>
 
-        <!-- PREFERENCES -->
-        <div class="ios-group-header">EXPERIENCIA</div>
-        <div class="ios-inset-list">
-          <label class="ios-switch-row">
-            <div><strong>Modo Demo interactivo</strong><small>Simula mía TV para probar sin conexión</small></div>
-            <input class="ios-switch" type="checkbox" id="prefDemoMode" />
-          </label>
-          <label class="ios-switch-row">
-            <div><strong>Respuesta háptica (Taptic)</strong><small>Vibración suave al pulsar botones</small></div>
-            <input class="ios-switch" type="checkbox" id="prefHaptics" checked />
-          </label>
-          <label class="ios-switch-row">
-            <div><strong>Sonido cristalino</strong><small>Clic acústico sutil al interactuar</small></div>
-            <input class="ios-switch" type="checkbox" id="prefSound" />
-          </label>
-          <label class="ios-switch-row">
-            <div><strong>Mantener pantalla activa</strong><small>Evita el bloqueo mientras usas el control</small></div>
-            <input class="ios-switch" type="checkbox" id="prefWakeLock" />
-          </label>
-          <label class="ios-switch-row">
-            <div><strong>Modo zurdo</strong><small>Intercambia Volumen y Canales de lado</small></div>
-            <input class="ios-switch" type="checkbox" id="prefLeftHand" />
-          </label>
-        </div>
-
         <!-- DIAGNOSTICS -->
         <div class="ios-group-header">CONSOLA EN VIVO</div>
         <div class="ios-card">
@@ -655,7 +615,7 @@
       </section>
     </main>
 
-    <!-- FLOATING DAYLIGHT TAB BAR -->
+    <!-- FLOATING TAB BAR (4 TABS LIMPIOS SIN ATAJOS) -->
     <nav class="floating-tabbar" id="floatingTabbar" aria-label="Navegación principal">
       <div class="tab-glider" id="tabGlider" aria-hidden="true"></div>
       <button class="tab-item active" data-target="remote" data-index="0" type="button">
@@ -670,11 +630,7 @@
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="3"/><line x1="6.5" y1="9.5" x2="6.51" y2="9.5"/><line x1="10.2" y1="9.5" x2="10.21" y2="9.5"/><line x1="13.8" y1="9.5" x2="13.81" y2="9.5"/><line x1="17.5" y1="9.5" x2="17.51" y2="9.5"/><line x1="8" y1="14.5" x2="16" y2="14.5"/></svg>
         <span>Teclado</span>
       </button>
-      <button class="tab-item" data-target="pro" data-index="3" type="button">
-        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-        <span>Atajos</span>
-      </button>
-      <button class="tab-item" data-target="settings" data-index="4" type="button">
+      <button class="tab-item" data-target="settings" data-index="3" type="button">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         <span>Ajustes</span>
       </button>
@@ -738,44 +694,6 @@
           <p>Toca el botón <strong>Compartir ↑</strong> (abajo) → desliza y toca <strong>“Agregar a pantalla de inicio”</strong> → pulsa <strong>Agregar</strong>.</p>
         </div>
         <button class="ios-blue-btn full" id="confirmInstallSheetBtn" type="button">Entendido</button>
-      </div>
-    </div>
-
-    <!-- SHEET: CREATE SHORTCUT -->
-    <div class="sheet-backdrop hidden" id="macroSheetBackdrop">
-      <div class="ios-sheet" role="dialog" aria-modal="true" aria-labelledby="macroSheetTitle">
-        <div class="sheet-grabber"></div>
-        <div class="sheet-top">
-          <h3 id="macroSheetTitle">Nuevo Atajo</h3>
-          <button class="sheet-x" id="closeMacroSheetBtn" type="button" aria-label="Cerrar">✕</button>
-        </div>
-        <form id="newMacroForm" class="ios-stack">
-          <label class="ios-field"><span>Nombre</span><input type="text" id="macroNameInput" placeholder="Ej: Cine en Casa" required /></label>
-          <label class="ios-field"><span>Descripción</span><input type="text" id="macroDescInput" placeholder="Ej: Abre HDMI 1 y ajusta sonido" /></label>
-          <div class="ios-inline-form">
-            <select id="macroStepSelect">
-              <option value="key:KEY_HDMI1">Entrada HDMI 1</option>
-              <option value="key:KEY_HDMI2">Entrada HDMI 2</option>
-              <option value="key:KEY_HDMI3">Entrada HDMI 3</option>
-              <option value="key:KEY_HOME">Ir a Inicio</option>
-              <option value="key:KEY_VOLUP">Volumen +</option>
-              <option value="key:KEY_VOLDOWN">Volumen −</option>
-              <option value="key:KEY_MUTE">Silenciar</option>
-              <option value="key:KEY_PLAY_PAUSE">Play / Pausa</option>
-              <option value="key:KEY_AMBIENT">Modo Ambiente</option>
-              <option value="key:KEY_PMODE">Modo Imagen</option>
-              <option value="app:3201907018807">Abrir Netflix</option>
-              <option value="app:111299001912">Abrir YouTube</option>
-              <option value="app:3201910019365">Abrir Prime Video</option>
-              <option value="app:3201901017640">Abrir Disney+</option>
-              <option value="app:3202301029760">Abrir HBO Max</option>
-              <option value="app:3201606009684">Abrir Spotify</option>
-            </select>
-            <button class="day-soft-btn sm" id="addMacroStepBtn" type="button">+ Paso</button>
-          </div>
-          <div class="macro-steps-preview" id="macroStepsPreview"><span class="ios-card-sub">Agrega 1 o más pasos.</span></div>
-          <button class="ios-blue-btn full" type="submit">Guardar Atajo</button>
-        </form>
       </div>
     </div>
   </div>
