@@ -3,6 +3,7 @@ import {
   VERIFIED_APPS,
   SamsungTVClient
 } from './tv-client.js';
+import { getAppBrand } from './app-logos.js';
 
 const STORAGE_KEY = 'mia_tv_remote_v6';
 const IDB_NAME = 'mia_tv_eternal_db';
@@ -84,11 +85,14 @@ function loadState() {
 
 let appState = loadState();
 let syncedTvApps = [];
+let activeAppCategory = 'all';
 let wakeLockSentinel = null;
 let sleepTimerInterval = null;
 let sleepTimerEndsAt = 0;
 let toastTimer = null;
 let islandPulseTimer = null;
+let islandLiveTimer = null;
+let baseMetaText = 'QN75Q60D · 192.168.1.13';
 let audioCtx = null;
 let visualVolLevel = 55;
 let deferredInstallPrompt = null;
@@ -105,6 +109,23 @@ if (navigator.storage && navigator.storage.persist) {
 function getActiveProfile() {
   return appState.profiles.find((p) => p.id === appState.activeProfileId) || appState.profiles[0];
 }
+
+// ── DESKTOP DETECTION FOR CHROME EXTENSION DOWNLOAD ────────────
+function detectDesktopEnvironment() {
+  const ua = navigator.userAgent || '';
+  const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua);
+  const finePointer = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+  const wideEnough = window.innerWidth >= 700;
+  const isDesktop = !isMobileUa && (finePointer || wideEnough);
+
+  document.documentElement.classList.toggle('is-desktop', isDesktop);
+  const miniBanner = document.getElementById('chromeMiniBanner');
+  const settingsChrome = document.getElementById('settingsChromeBlock');
+  if (miniBanner) miniBanner.classList.toggle('hidden', !isDesktop);
+  if (settingsChrome) settingsChrome.classList.toggle('hidden', !isDesktop);
+}
+detectDesktopEnvironment();
+window.addEventListener('resize', detectDesktopEnvironment);
 
 // ── TAPTIC + CRYSTAL CLICK ─────────────────────────────────────
 function feedbackPulse(strong = false) {
@@ -130,22 +151,31 @@ function feedbackPulse(strong = false) {
   }
 }
 
-// ── DYNAMIC ISLAND PULSE & TOAST ───────────────────────────────
+// ── DYNAMIC ISLAND LIVE ACTIVITY & TOAST ───────────────────────
 const dynamicIsland = document.getElementById('openConnectSheetBtn');
+const headerTvMeta = document.getElementById('headerTvMeta');
 const toastEl = document.getElementById('toast');
 
-function pulseIsland() {
+function pulseIsland(liveText = null) {
   dynamicIsland.classList.add('pulse');
   clearTimeout(islandPulseTimer);
-  islandPulseTimer = setTimeout(() => dynamicIsland.classList.remove('pulse'), 340);
+  islandPulseTimer = setTimeout(() => dynamicIsland.classList.remove('pulse'), 420);
+
+  if (liveText && headerTvMeta) {
+    headerTvMeta.textContent = liveText;
+    clearTimeout(islandLiveTimer);
+    islandLiveTimer = setTimeout(() => {
+      headerTvMeta.textContent = baseMetaText;
+    }, 1700);
+  }
 }
 
 function showToast(msg) {
   toastEl.textContent = msg;
   toastEl.classList.add('visible');
-  pulseIsland();
+  pulseIsland(msg);
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 2100);
+  toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 2000);
 }
 
 // ── THEME (MODO DÍA / MODO NOCHE) ──────────────────────────────
@@ -163,24 +193,75 @@ function applyTheme(theme) {
   if (prefNightMode) prefNightMode.checked = isDark;
   if (themeToggleBtn) {
     themeToggleBtn.setAttribute('aria-label', isDark ? 'Cambiar a modo día' : 'Activar modo noche');
-    themeToggleBtn.setAttribute('title', isDark ? 'Cambiar a Modo Día' : 'Activar Modo Noche');
+    themeToggleBtn.setAttribute('title', isDark ? 'Cambiar a Modo Día (N)' : 'Activar Modo Noche (N)');
   }
 }
 
-themeToggleBtn.addEventListener('click', () => {
+function toggleNightMode() {
   const next = appState.prefs.theme === 'dark' ? 'light' : 'dark';
   applyTheme(next);
   saveState();
   feedbackPulse(false);
   showToast(next === 'dark' ? 'Modo Noche activado' : 'Modo Día activado');
-});
+}
 
+themeToggleBtn.addEventListener('click', toggleNightMode);
 prefNightMode.addEventListener('change', () => {
   const next = prefNightMode.checked ? 'dark' : 'light';
   applyTheme(next);
   saveState();
   feedbackPulse(false);
   showToast(next === 'dark' ? 'Modo Noche activado' : 'Modo Día activado');
+});
+
+// ── CHROME EXTENSION DOWNLOAD & GUIDE HANDLERS ─────────────────
+const chromeExtSheetBackdrop = document.getElementById('chromeExtSheetBackdrop');
+
+function openChromeGuide() {
+  chromeExtSheetBackdrop.classList.remove('hidden');
+}
+function closeChromeGuide() {
+  chromeExtSheetBackdrop.classList.add('hidden');
+}
+function triggerChromeDownload(showGuideAfter = true) {
+  feedbackPulse(true);
+  const a = document.createElement('a');
+  a.href = './downloads/mia-tv-chrome-extension.zip';
+  a.download = 'mia-tv-chrome-extension.zip';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  showToast('Descargando extensión para Chrome (.zip)...');
+  if (showGuideAfter) {
+    setTimeout(openChromeGuide, 350);
+  }
+}
+async function copyChromeExtensionsUrl() {
+  try {
+    await navigator.clipboard.writeText('chrome://extensions');
+    showToast('Copiado: chrome://extensions — pégalo en una pestaña nueva');
+  } catch (_) {
+    showToast('Escribe chrome://extensions en tu barra de Chrome');
+  }
+}
+
+document.getElementById('miniDownloadExtBtn')?.addEventListener('click', () => triggerChromeDownload(true));
+document.getElementById('desktopDownloadExtBtn')?.addEventListener('click', () => {
+  feedbackPulse(true);
+  showToast('Descargando extensión para Chrome (.zip)...');
+});
+document.getElementById('settingsDownloadExtBtn')?.addEventListener('click', () => {
+  feedbackPulse(true);
+  showToast('Descargando extensión para Chrome (.zip)...');
+  setTimeout(openChromeGuide, 400);
+});
+document.getElementById('settingsExtGuideBtn')?.addEventListener('click', openChromeGuide);
+document.getElementById('companionGuideBtn')?.addEventListener('click', openChromeGuide);
+document.getElementById('closeChromeSheetBtn')?.addEventListener('click', closeChromeGuide);
+document.getElementById('copyChromeUrlBtn')?.addEventListener('click', copyChromeExtensionsUrl);
+document.getElementById('companionCopyUrlBtn')?.addEventListener('click', copyChromeExtensionsUrl);
+chromeExtSheetBackdrop?.addEventListener('click', (e) => {
+  if (e.target === chromeExtSheetBackdrop) closeChromeGuide();
 });
 
 // ── TV CLIENT ──────────────────────────────────────────────────
@@ -220,7 +301,6 @@ const tvClient = new SamsungTVClient({
 // ── DOM REFS ───────────────────────────────────────────────────
 const statusDot = document.getElementById('statusDot');
 const headerTvName = document.getElementById('headerTvName');
-const headerTvMeta = document.getElementById('headerTvMeta');
 const quickConnectBtn = document.getElementById('quickConnectBtn');
 const contextBanner = document.getElementById('contextBanner');
 const bannerIcon = document.getElementById('bannerIcon');
@@ -261,7 +341,7 @@ function updateInstallUI() {
     if (btn) btn.textContent = 'App ya instalada ✓';
     const hdrBtn = document.getElementById('headerInstallBtn');
     if (hdrBtn) hdrBtn.classList.add('hidden');
-  } else if (deferredInstallPrompt) {
+  } else if (deferredInstallPrompt && !document.documentElement.classList.contains('is-desktop')) {
     installBanner.classList.remove('hidden');
     installStatusText.textContent = 'Lista para instalar ahora como WebAPK nativo en tu celular.';
   }
@@ -360,7 +440,8 @@ function renderConnectionState(state, error) {
     demo: 'Modo Demo · Simulación',
     error: isCloud ? 'Revisar SmartThings' : 'Enciende TV o vincula 1 vez'
   };
-  headerTvMeta.textContent = metaByState[state] || profile.ip;
+  baseMetaText = metaByState[state] || profile.ip;
+  headerTvMeta.textContent = baseMetaText;
 
   const sheetLabels = {
     disconnected: ['Listo para vincular (1 sola vez)', 'Con mía TV encendido, confía 1 vez en :8002 y pulsa Conectar. Luego quedará vinculado eternamente.'],
@@ -472,7 +553,7 @@ layoutBtns.forEach((btn) => {
   });
 });
 
-// ── HDMI INPUT SWITCHER (SMARTTHINGS DIRECTO + LOCAL FALLBACK) ─
+// ── HDMI INPUT SWITCHER ────────────────────────────────────────
 function updateHdmiLabelsFromTv(sourcesMap) {
   if (!Array.isArray(sourcesMap)) return;
   sourcesMap.forEach((src) => {
@@ -776,7 +857,7 @@ const mouseSurface = document.getElementById('mouseSurface');
   document.getElementById('mouseRightBtn').addEventListener('click', () => { feedbackPulse(false); tvClient.mouseClick('RightClick'); showToast('Clic Derecho'); });
 })();
 
-// ── APPS LIBRARY (VINCULACIÓN UNIFICADA RIBBON + GRID + TV SYNC) ─
+// ── APPS LIBRARY CON LOGOS OFICIALES SVG & CATEGORÍAS ──────────
 function normalizeAppName(name) {
   return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
 }
@@ -791,7 +872,6 @@ function getCombinedApps() {
     const rawNorm = normalizeAppName(raw.name);
     const resolvedAction = raw.app_type === 4 ? 'NATIVE_LAUNCH' : 'DEEP_LINK';
 
-    // Vincular por appId exacto, altIds o nombre normalizado (ej. Disney+, HBO Max / Max, Prime Video)
     const match = catalog.find((c) => {
       if (c.appId === id || c.altIds.includes(id)) return true;
       if (!rawNorm) return false;
@@ -816,6 +896,7 @@ function getCombinedApps() {
         version: '',
         verified: true,
         pinned: false,
+        category: 'other',
         actionType: resolvedAction,
         color: '#007AFF',
         color2: '#5856D6',
@@ -838,32 +919,47 @@ function renderAppsRibbon() {
   const pinnedApps = getCombinedApps().filter((a) => a.pinned);
   appsRibbon.innerHTML = '';
   pinnedApps.forEach((app) => {
+    const brand = getAppBrand(app);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'app-pill';
+    btn.style.setProperty('--pill-glow', brand.glow);
     btn.title = `${app.name} (${app.appId})`;
-    btn.innerHTML = `<span class="app-pill-dot" style="background:${escapeHtml(app.color)}">${escapeHtml(app.badge)}</span>${escapeHtml(app.shortName || app.name)}`;
+    btn.innerHTML = `
+      <span class="app-pill-logo" style="background:${brand.bg}">${brand.svg}</span>
+      <span>${escapeHtml(app.shortName || app.name)}</span>
+    `;
     btn.addEventListener('click', () => openTvApp(app));
     appsRibbon.appendChild(btn);
   });
 }
 
+function matchesAppCategory(app, cat) {
+  if (cat === 'all') return true;
+  if (cat === 'streaming') return app.category === 'streaming';
+  if (cat === 'music') return app.category === 'music';
+  return app.category !== 'streaming' && app.category !== 'music';
+}
+
 function renderAppsGrid() {
   const q = (appSearchInput.value || '').trim().toLowerCase();
-  const list = getCombinedApps().filter(
-    (app) => !q || app.name.toLowerCase().includes(q) || app.appId.toLowerCase().includes(q)
-  );
+  const list = getCombinedApps().filter((app) => {
+    const matchText = !q || app.name.toLowerCase().includes(q) || app.appId.toLowerCase().includes(q);
+    return matchText && matchesAppCategory(app, activeAppCategory);
+  });
   appsGrid.innerHTML = '';
   if (!list.length) {
     appsGrid.innerHTML = '<p class="ios-card-sub">No se encontraron aplicaciones.</p>';
     return;
   }
   list.forEach((app) => {
+    const brand = getAppBrand(app);
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'app-card';
+    btn.style.setProperty('--card-glow', brand.glow);
     btn.innerHTML = `
-      <span class="app-squircle" style="background: linear-gradient(145deg, ${escapeHtml(app.color)}, ${escapeHtml(app.color2 || '#1c1c1e')});">${escapeHtml(app.badge)}</span>
+      <span class="app-squircle" style="background:${brand.bg};">${brand.svg}</span>
       <span class="app-info">
         <span class="app-title">${escapeHtml(app.name)}</span>
         <span class="app-sub">
@@ -876,6 +972,15 @@ function renderAppsGrid() {
     appsGrid.appendChild(btn);
   });
 }
+
+document.querySelectorAll('[data-app-cat]').forEach((pill) => {
+  pill.addEventListener('click', () => {
+    activeAppCategory = pill.dataset.appCat;
+    document.querySelectorAll('[data-app-cat]').forEach((p) => p.classList.toggle('active', p === pill));
+    feedbackPulse(false);
+    renderAppsGrid();
+  });
+});
 
 appSearchInput.addEventListener('input', renderAppsGrid);
 document.getElementById('syncAppsBtn').addEventListener('click', () => {
@@ -1143,6 +1248,7 @@ document.getElementById('clearLogsBtn').addEventListener('click', () => tvClient
 window.addEventListener('keydown', (e) => {
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+  if (e.key === 'n' || e.key === 'N') { e.preventDefault(); toggleNightMode(); return; }
   const map = {
     ArrowUp: ['KEY_UP', 'Arriba'], ArrowDown: ['KEY_DOWN', 'Abajo'],
     ArrowLeft: ['KEY_LEFT', 'Izquierda'], ArrowRight: ['KEY_RIGHT', 'Derecha'],
